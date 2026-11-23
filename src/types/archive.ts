@@ -209,3 +209,47 @@ export interface RetentionRecord {
   disposedVolume: number;   // 合规销毁数 (卷)
   extendedVolume: number;   // 延期保管数 (卷)
 }
+
+// 9. 档案利用 - 借阅统计 (Borrow Analytics)
+export interface BorrowStatsSummary {
+  totalCount: number;        // 借阅记录总数（单），即累计借阅利用总量
+  recent7DayCount: number;   // 近 7 日新增借阅（单）
+  electronicCount: number;   // 电子查阅单数
+  electronicSharePct: number; // 电子查阅利用占比（%，1 位小数）
+  paperCount: number;        // 纸质借阅单数
+  paperSharePct: number;     // 纸质原件出库借阅占比（%，1 位小数）
+  printCount: number;        // 打印复制单数
+  returnedCount: number;     // 已归还卷数
+  overdueCount: number;      // 已逾期卷数
+  onTimeReturnRatePct: number; // 档案按期归还率（%，1 位小数）= 已归还 /（已归还 + 已逾期）
+}
+
+export interface BorrowDailyTrendPoint {
+  date: string;     // 月-日，如 11-04
+  fullDate: string; // 完整日期，如 2026-11-04
+  label: string;    // 展示标签，如 11-05 (今日)
+  borrows: number;  // 当日借阅发起量
+  returns: number;  // 当日归还入库量
+  max: number;      // 本组最大值（条形缩放分母，至少为 1）
+}
+
+export interface BorrowMonthlyTrendPoint {
+  month: string;    // 年-月，如 2026-11
+  label: string;    // 展示标签，如 2026年11月
+  borrows: number;  // 当月借阅发起量
+  returns: number;  // 当月归还入库量
+  max: number;      // 本组最大值（条形缩放分母，至少为 1）
+}
+
+export interface BorrowCategoryShare {
+  label: string;    // 门类名称，如 文书档案
+  count: number;    // 借阅卷数
+  pct: number;      // 占比（%，1 位小数）
+  color: string;    // 条形颜色类名
+}
+
+export interface BorrowPurposeShare {
+  label: string;    // 借阅目的，如 业务参考
+  count: number;    // 单数
+  pct: number;      // 占比（%，1 位小数）
+}

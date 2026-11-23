@@ -33,6 +33,14 @@ import {
 } from 'lucide-react';
 import { ArchiveBorrowRecord, NavigationModule } from '../types/archive';
 import { mockArchiveBorrows } from '../data/mockData';
+import {
+  buildBorrowCategoryShares,
+  buildBorrowDailyTrend,
+  buildBorrowMonthlyTrend,
+  buildBorrowPurposeShares,
+  buildBorrowStatsSummary,
+  getBorrowStatsToday,
+} from '../data/borrowAnalytics';
 import { Pagination } from '../components/Pagination';
 
 // Realistic Archive Item in "借阅档案" directory & catalog
@@ -2230,6 +2238,35 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
   // ==========================================
   const [statsPeriod, setStatsPeriod] = useState<'week' | 'month' | 'quarter'>('month');
 
+  // 借阅统计数据驱动：KPI 卡、利用走势、门类分布、借阅目的构成全部由借阅记录推导，
+  // 新增借阅申请 / 状态变更后随 dataList 联动更新，不再手写展示数字
+  const borrowStatsSummary = buildBorrowStatsSummary(dataList);
+  const borrowDailyTrend = buildBorrowDailyTrend(dataList);
+  const borrowMonthlyTrend = buildBorrowMonthlyTrend(dataList);
+  const borrowTrendPoints =
+    statsPeriod === 'month'
+      ? borrowMonthlyTrend.map((item) => ({
+          label: item.label,
+          borrows: item.borrows,
+          returns: item.returns,
+          max: item.max,
+        }))
+      : borrowDailyTrend.map((item) => ({
+          label: item.label,
+          borrows: item.borrows,
+          returns: item.returns,
+          max: item.max,
+        }));
+  const borrowTrendTitle =
+    statsPeriod === 'month'
+      ? '按月档案利用走势'
+      : borrowDailyTrend.length > 0
+        ? `近7日档案利用走势 (${borrowDailyTrend[0].fullDate.slice(0, 4)}年${borrowDailyTrend[0].fullDate.slice(5, 7)}月${borrowDailyTrend[0].fullDate.slice(8, 10)}日 - ${borrowDailyTrend[borrowDailyTrend.length - 1].fullDate.slice(5, 7)}月${borrowDailyTrend[borrowDailyTrend.length - 1].fullDate.slice(8, 10)}日)`
+        : '近7日档案利用走势';
+  const borrowCategoryShares = buildBorrowCategoryShares(dataList);
+  const borrowPurposeShares = buildBorrowPurposeShares(dataList);
+  const borrowStatsToday = getBorrowStatsToday(dataList);
+
   const PAGE_SIZE = 10;
 
   // Toggle tree node expansion
@@ -4153,11 +4190,11 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                 <BookOpenCheck className="w-4 h-4 text-blue-500" />
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-2">
-                3,428 <span className="text-xs font-normal text-slate-500">人次</span>
+                {borrowStatsSummary.totalCount.toLocaleString()} <span className="text-xs font-normal text-slate-500">人次</span>
               </div>
               <div className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1 font-medium">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>近11月较上月增长 12.4%</span>
+                <span>近7日新增 {borrowStatsSummary.recent7DayCount} 人次</span>
               </div>
             </div>
 
@@ -4167,10 +4204,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-2">
-                83.5%
+                {borrowStatsSummary.electronicSharePct}%
               </div>
               <div className="text-xs text-slate-500 mt-1">
-                数字化脱密查阅与动态水印覆盖率 100%
+                电子查阅 {borrowStatsSummary.electronicCount} 单 · 打印复制 {borrowStatsSummary.printCount} 单
               </div>
             </div>
 
@@ -4180,10 +4217,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                 <FileSpreadsheet className="w-4 h-4 text-purple-500" />
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-2">
-                16.5%
+                {borrowStatsSummary.paperSharePct}%
               </div>
               <div className="text-xs text-slate-500 mt-1">
-                实体原件借出严格双人查验核对
+                纸质借阅 {borrowStatsSummary.paperCount} 单，实体原件借出严格双人查验核对
               </div>
             </div>
 
@@ -4193,10 +4230,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                 <RotateCcw className="w-4 h-4 text-amber-500" />
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-2">
-                99.2%
+                {borrowStatsSummary.onTimeReturnRatePct}%
               </div>
               <div className="text-xs text-slate-500 mt-1">
-                平均借阅周转周期 4.8 天
+                已归还 {borrowStatsSummary.returnedCount} 卷，逾期 {borrowStatsSummary.overdueCount} 卷
               </div>
             </div>
           </div>
@@ -4207,9 +4244,13 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <BarChart3 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span>近7日档案利用走势 (2026年10月30日 - 11月05日)</span>
+                    <span>{borrowTrendTitle}</span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">每日借阅发起量与归还入库量对比走势</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {statsPeriod === 'month'
+                      ? '每月借阅发起量与归还入库量对比走势'
+                      : `每日借阅发起量与归还入库量对比走势（截至 ${borrowStatsToday}）`}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs">
@@ -4233,18 +4274,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
               </div>
 
               <div className="space-y-3 pt-2">
-                {[
-                  { date: '11-05 (今日)', borrows: 48, returns: 38, max: 60 },
-                  { date: '11-04 (昨日)', borrows: 52, returns: 45, max: 60 },
-                  { date: '11-03', borrows: 44, returns: 40, max: 60 },
-                  { date: '11-02', borrows: 39, returns: 35, max: 60 },
-                  { date: '11-01', borrows: 36, returns: 32, max: 60 },
-                  { date: '10-31', borrows: 31, returns: 28, max: 60 },
-                  { date: '10-30', borrows: 27, returns: 26, max: 60 },
-                ].map((item, i) => (
+                {borrowTrendPoints.map((item, i) => (
                   <div key={i} className="space-y-1">
                     <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 font-mono">
-                      <span>{item.date}</span>
+                      <span>{item.label}</span>
                       <div className="flex items-center gap-3">
                         <span className="text-blue-600 dark:text-blue-400 font-semibold">借阅: {item.borrows}次</span>
                         <span className="text-emerald-600 dark:text-emerald-400 font-semibold">归还: {item.returns}卷</span>
@@ -4283,16 +4316,11 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
               </h3>
 
               <div className="space-y-3.5">
-                {[
-                  { label: '文书档案', pct: 46, count: '1,576卷', color: 'bg-blue-500' },
-                  { label: '科技与基建档案', pct: 24, count: '822卷', color: 'bg-indigo-500' },
-                  { label: '财务与会计档案', pct: 18, count: '617卷', color: 'bg-emerald-500' },
-                  { label: '声像与照片档案', pct: 12, count: '413件', color: 'bg-amber-500' },
-                ].map((cat, i) => (
+                {borrowCategoryShares.map((cat, i) => (
                   <div key={i} className="space-y-1">
                     <div className="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
                       <span>{cat.label}</span>
-                      <span className="font-mono text-slate-500">{cat.count} ({cat.pct}%)</span>
+                      <span className="font-mono text-slate-500">{cat.count}卷 ({cat.pct}%)</span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div className={`h-full ${cat.color} rounded-full`} style={{ width: `${cat.pct}%` }} />
@@ -4304,22 +4332,14 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                 <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">借阅目的构成</div>
                 <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
-                    <div className="text-slate-400 text-[10px]">业务参考</div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200 font-mono mt-0.5">42.8%</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
-                    <div className="text-slate-400 text-[10px]">审计检查</div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200 font-mono mt-0.5">28.4%</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
-                    <div className="text-slate-400 text-[10px]">史志编研</div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200 font-mono mt-0.5">16.3%</div>
-                  </div>
-                  <div className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
-                    <div className="text-slate-400 text-[10px]">诉讼举证</div>
-                    <div className="font-bold text-slate-800 dark:text-slate-200 font-mono mt-0.5">12.5%</div>
-                  </div>
+                  {borrowPurposeShares.map((item) => (
+                    <div key={item.label} className="p-2 rounded bg-slate-50 dark:bg-slate-800/60">
+                      <div className="text-slate-400 text-[10px]">{item.label}</div>
+                      <div className="font-bold text-slate-800 dark:text-slate-200 font-mono mt-0.5">
+                        {item.pct}% <span className="font-normal text-slate-400">({item.count}单)</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

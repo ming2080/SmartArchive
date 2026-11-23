@@ -1,0 +1,206 @@
+import type {
+  ArchiveBorrowRecord,
+  BorrowCategoryShare,
+  BorrowDailyTrendPoint,
+  BorrowMonthlyTrendPoint,
+  BorrowPurposeShare,
+  BorrowStatsSummary,
+} from '../types/archive';
+
+/**
+ * 借阅统计数据驱动：借阅统计页的四张 KPI 卡、利用走势、门类分布、
+ * 借阅目的构成全部由借阅记录推导，不再手写。
+ * 口径：
+ * - 统计基准日 = 记录中最晚申请日（当前为 2026-11-05），近 7 日窗口为
+ *   基准日前 6 天至基准日，窗口外无记录时当日借阅 / 归还量记为 0；
+ * - 累计借阅利用总量 = 借阅记录总数（单）；
+ * - 电子查阅利用占比 = 电子查阅单数 / 总数；纸质原件出库借阅占比 =
+ *   纸质借阅单数 / 总数；其余为打印复制；
+ * - 档案按期归还率 = 已归还 /（已归还 + 已逾期），已办结口径；
+ * - 每日借阅量按申请日期统计，归还量按已归还记录的预计归还日期统计；
+ * - 门类由档号中段映射：WS 文书档案、CW 财务与会计档案、KJ 科技与基建档案、
+ *   YX / ZP 声像与照片档案，未列入映射的档号段归入其他门类档案；
+ * - 借阅目的构成按目的分组，取单数前 4 项。
+ * 注意：预计归还日期存在早于申请日期的脏数据，平均借阅周转周期无法由
+ * 现有记录推导，本轮不再展示该指标，归还卡副文案改为已归还 / 逾期卷数。
+ */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** 取 YYYY-MM-DD 的当日 0 点时间戳 */
+function dayStart(date: string): number {
+  return new Date(`${date}T00:00:00`).getTime();
+}
+
+/** 由 YYYY-MM-DD 生成 YYYY-MM-DD（+ offset 天） */
+function addDays(date: string, offset: number): string {
+  const d = new Date(dayStart(date) + offset * DAY_MS);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** 百分比保留 1 位小数 */
+function toPct(part: number, total: number): number {
+  if (total === 0) return 0;
+  return Math.round((part / total) * 1000) / 10;
+}
+
+/** 统计基准日：记录中最晚申请日；无记录时回落到工作台基准日 */
+export function getBorrowStatsToday(records: ArchiveBorrowRecord[]): string {
+  let latest = '';
+  for (const item of records) {
+    const date = item.applyTime.slice(0, 10);
+    if (date > latest) latest = date;
+  }
+  return latest || '2026-11-04';
+}
+
+/** 生成四张 KPI 卡的汇总口径 */
+export function buildBorrowStatsSummary(
+  records: ArchiveBorrowRecord[],
+): BorrowStatsSummary {
+  const total = records.length;
+  const today = getBorrowStatsToday(records);
+  const windowStart = addDays(today, -6);
+  const recent7DayCount = records.filter((item) => {
+    const date = item.applyTime.slice(0, 10);
+    return date >= windowStart && date <= today;
+  }).length;
+  const electronicCount = records.filter((item) => item.borrowType === '电子查阅').length;
+  const paperCount = records.filter((item) => item.borrowType === '纸质借阅').length;
+  const printCount = records.filter((item) => item.borrowType === '打印复制').length;
+  const returnedCount = records.filter((item) => item.status === '已归还').length;
+  const overdueCount = records.filter((item) => item.status === '已逾期').length;
+  const finished = returnedCount + overdueCount;
+  return {
+    totalCount: total,
+    recent7DayCount,
+    electronicCount,
+    electronicSharePct: toPct(electronicCount, total),
+    paperCount,
+    paperSharePct: toPct(paperCount, total),
+    printCount,
+    returnedCount,
+    overdueCount,
+    onTimeReturnRatePct: toPct(returnedCount, finished),
+  };
+}
+
+/** 生成近 7 日利用走势（按日）：借阅按申请日，归还按已归还记录的预计归还日 */
+export function buildBorrowDailyTrend(
+  records: ArchiveBorrowRecord[],
+): BorrowDailyTrendPoint[] {
+  const today = getBorrowStatsToday(records);
+  const days: string[] = [];
+  for (let i = 6; i >= 0; i--) days.push(addDays(today, -i));
+  const borrowsByDate = new Map<string, number>();
+  const returnsByDate = new Map<string, number>();
+  for (const item of records) {
+    const applyDate = item.applyTime.slice(0, 10);
+    borrowsByDate.set(applyDate, (borrowsByDate.get(applyDate) || 0) + 1);
+    if (item.status === '已归还') {
+      const returnDate = item.expectedReturnTime.slice(0, 10);
+      returnsByDate.set(returnDate, (returnsByDate.get(returnDate) || 0) + 1);
+    }
+  }
+  const points = days.map((fullDate, index) => {
+    const borrows = borrowsByDate.get(fullDate) || 0;
+    const returns = returnsByDate.get(fullDate) || 0;
+    const suffix = index === days.length - 1 ? ' (今日)' : index === days.length - 2 ? ' (昨日)' : '';
+    return {
+      date: fullDate.slice(5),
+      fullDate,
+      label: `${fullDate.slice(5)}${suffix}`,
+      borrows,
+      returns,
+      max: 1,
+    };
+  });
+  const max = Math.max(1, ...points.map((p) => Math.max(p.borrows, p.returns)));
+  return points.map((p) => ({ ...p, max }));
+}
+
+/** 生成按月利用走势：借阅按申请月，归还按已归还记录的预计归还月 */
+export function buildBorrowMonthlyTrend(
+  records: ArchiveBorrowRecord[],
+): BorrowMonthlyTrendPoint[] {
+  const borrowsByMonth = new Map<string, number>();
+  const returnsByMonth = new Map<string, number>();
+  for (const item of records) {
+    const month = item.applyTime.slice(0, 7);
+    borrowsByMonth.set(month, (borrowsByMonth.get(month) || 0) + 1);
+    if (item.status === '已归还') {
+      const returnMonth = item.expectedReturnTime.slice(0, 7);
+      returnsByMonth.set(returnMonth, (returnsByMonth.get(returnMonth) || 0) + 1);
+    }
+  }
+  const months = [...new Set([...borrowsByMonth.keys(), ...returnsByMonth.keys()])].sort();
+  const points = months.map((month) => ({
+    month,
+    label: `${month.slice(0, 4)}年${month.slice(5, 7)}月`,
+    borrows: borrowsByMonth.get(month) || 0,
+    returns: returnsByMonth.get(month) || 0,
+    max: 1,
+  }));
+  const max = Math.max(1, ...points.map((p) => Math.max(p.borrows, p.returns)));
+  return points.map((p) => ({ ...p, max }));
+}
+
+/** 门类展示顺序与颜色（与原页面四组一致，其他门类档案列在最后） */
+const CATEGORY_DISPLAY: Array<{ label: string; color: string }> = [
+  { label: '文书档案', color: 'bg-blue-500' },
+  { label: '科技与基建档案', color: 'bg-indigo-500' },
+  { label: '财务与会计档案', color: 'bg-emerald-500' },
+  { label: '声像与照片档案', color: 'bg-amber-500' },
+  { label: '其他门类档案', color: 'bg-slate-400' },
+];
+
+/** 档号中段到门类的映射，未列入的归入其他门类档案 */
+const REF_CODE_CATEGORY: Record<string, string> = {
+  WS: '文书档案',
+  KJ: '科技与基建档案',
+  CW: '财务与会计档案',
+  YX: '声像与照片档案',
+  ZP: '声像与照片档案',
+};
+
+/** 由档号中段取门类，如 JT-2026-WS-001-0089 -> 文书档案 */
+function categoryOf(refCode: string): string {
+  const segment = refCode.split('-')[2];
+  return REF_CODE_CATEGORY[segment] || '其他门类档案';
+}
+
+/** 生成借阅档案门类分布：卷数由记录统计，占比由卷数计算 */
+export function buildBorrowCategoryShares(
+  records: ArchiveBorrowRecord[],
+): BorrowCategoryShare[] {
+  const total = records.length;
+  const counts = new Map<string, number>();
+  for (const item of records) {
+    const label = categoryOf(item.archiveRefCode);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  return CATEGORY_DISPLAY.map(({ label, color }) => ({
+    label,
+    count: counts.get(label) || 0,
+    pct: toPct(counts.get(label) || 0, total),
+    color,
+  }));
+}
+
+/** 生成借阅目的构成：按目的分组，取单数前 4 项 */
+export function buildBorrowPurposeShares(
+  records: ArchiveBorrowRecord[],
+): BorrowPurposeShare[] {
+  const total = records.length;
+  const counts = new Map<string, number>();
+  for (const item of records) {
+    counts.set(item.purpose, (counts.get(item.purpose) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([label, count]) => ({ label, count, pct: toPct(count, total) }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, 4);
+}
