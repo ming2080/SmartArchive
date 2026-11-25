@@ -279,3 +279,20 @@ export interface MyBorrowLists {
   pending: MyBorrowListItem[]; // 待审批借阅
   history: MyBorrowListItem[]; // 借阅历史（已借出 / 已归还 / 已逾期）
 }
+
+// 11. 我的收藏 - 收藏档案列表（My Favorites）
+export interface MyFavoriteItem {
+  id: string;
+  status: string;           // 档案状态（在馆档案均为 档案馆）
+  fondsNo: string;          // 全宗号（档案目录记录）
+  year: string;             // 年度（档案形成时间年份）
+  archiveNo: string;        // 档号（档案目录记录）
+  title: string;            // 题名
+  security: string;         // 密级（档案目录记录）
+  retention: string;        // 保管期限（档案目录记录）
+  docNo: string;            // 文号（目录记录未含，记为 ---）
+  starTime: string;         // 收藏时间（取档案形成日期，目录记录只有日期）
+  category: string;         // 档案门类（由档号中段映射）
+  level: string;            // 档案级别（目录记录未含，记为 ---）
+  medium: string;           // 档案形态（由载体类型映射）
+}

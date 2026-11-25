@@ -1,43 +1,24 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Bookmark, Search, Trash2, ExternalLink, FileText, CheckSquare, Square, FileCheck, Filter, X, Landmark } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { mockArchiveCatalogs } from '../data/mockData';
+import { buildMyFavorites } from '../data/favoritesAnalytics';
+import type { MyFavoriteItem } from '../types/archive';
 
 interface MyFavoritesViewProps {
   onShowMessage: (msg: string) => void;
 }
 
-interface FavoriteItem {
-  id: string;
-  status: string;
-  fondsNo: string;
-  year: string;
-  archiveNo: string;
-  title: string;
-  security: string;
-  retention: string;
-  docNo: string;
-  starTime: string;
-  category: string;
-  level: string;
-  medium: string;
-}
-
-const mockFavorites: FavoriteItem[] = [
-  { id: 'fav-1', status: '档案馆', fondsNo: '0110', year: '2026', archiveNo: '0110-WS-2026-Y-BGS-0001', title: '关于成立成都市就业工作领导小组的通知', security: '机密', retention: '永久', docNo: '省办公厅[2026]001号', starTime: '2026-11-05 14:20:10', category: '文书档案', level: '文件', medium: '实体、电子' },
-  { id: 'fav-2', status: '档案馆', fondsNo: '0110', year: '2026', archiveNo: '0110-WS-2026-Y-BGS-0002', title: '成都市人民政府关于促进数字经济高质量发展的实施意见', security: '秘密', retention: '30年', docNo: '成府发[2026]015号', starTime: '2026-11-04 11:15:30', category: '文书档案', level: '卷盒', medium: '实体、电子' },
-  { id: 'fav-3', status: '档案馆', fondsNo: '0110', year: '2026', archiveNo: '0110-WS-2026-Y-BGS-0003', title: '成都市财政局关于下达2026年市级重点产业专项资金预算的通知', security: '秘密', retention: '30年', docNo: '成财预[2026]088号', starTime: '2026-11-04 09:40:00', category: '会计档案', level: '凭证', medium: '电子' },
-  { id: 'fav-4', status: '档案馆', fondsNo: '0110', year: '2026', archiveNo: '0110-WS-2026-Y-BGS-0004', title: '成都市住房和城乡建设局关于印发城市更新重点项目三年行动方案的通知', security: '公开', retention: '10年', docNo: '成住建发[2026]204号', starTime: '2026-11-03 16:50:15', category: '基建档案', level: '项目', medium: '实体' },
-  { id: 'fav-5', status: '档案馆', fondsNo: '0110', year: '2026', archiveNo: '0110-WS-2026-Y-BGS-0005', title: '关于推进全市老旧小区智慧安防与加装电梯联动机制的指导意见', security: '公开', retention: '10年', docNo: '成办函[2026]312号', starTime: '2026-11-03 14:10:20', category: '文书档案', level: '文件', medium: '实体、电子' },
-  { id: 'fav-6', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0012', title: '成都市交通运输局关于天府国际机场配套高快速路网工程验收纪要', security: '内部', retention: '30年', docNo: '成交运[2025]099号', starTime: '2026-11-02 15:30:00', category: '工程档案', level: '卷', medium: '实体、电子' },
-  { id: 'fav-7', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0018', title: '成都市国资委关于市属国有企业混合所有制改革专项审计报告', security: '机密', retention: '永久', docNo: '成国资审[2025]045号', starTime: '2026-11-02 10:25:40', category: '会计档案', level: '账簿', medium: '电子' },
-  { id: 'fav-8', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0025', title: '成都市规划和自然资源局关于历史文化街区保护规划修编方案', security: '公开', retention: '永久', docNo: '成规自[2025]110号', starTime: '2026-11-01 16:00:00', category: '文书档案', level: '文件', medium: '实体、电子' },
-  { id: 'fav-9', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0033', title: '成都市应急管理局关于切实做好汛期城市排涝应急响应的紧急通知', security: '内部', retention: '30年', docNo: '成应急[2025]078号', starTime: '2026-11-01 09:15:30', category: '文书档案', level: '文件', medium: '电子' },
-  { id: 'fav-10', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0040', title: '成都市科技局关于高密度城市群防灾减灾物联网科研项目立项批复', security: '公开', retention: '10年', docNo: '成科计[2025]022号', starTime: '2026-10-31 17:00:00', category: '科研档案', level: '项目', medium: '实体、电子' },
-  { id: 'fav-11', status: '档案馆', fondsNo: '0110', year: '2025', archiveNo: '0110-WS-2025-Y-BGS-0049', title: '成都市人民政府办公厅关于印发政务服务一网通办改革实施方案的通知', security: '公开', retention: '永久', docNo: '成办发[2025]056号', starTime: '2026-10-30 11:20:10', category: '文书档案', level: '文件', medium: '实体、电子' },
-];
+// 收藏列表由共享档案目录推导，见 src/data/favoritesAnalytics.ts
+type FavoriteItem = MyFavoriteItem;
 
 export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage }) => {
-  const [favorites, setFavorites] = useState<FavoriteItem[]>(mockFavorites);
+  const [favorites, setFavorites] = useState<FavoriteItem[]>(() => buildMyFavorites(mockArchiveCatalogs));
+  // 高级检索年度下拉由收藏列表的实际年度推导
+  const favoriteYears = useMemo(
+    () => [...new Set(favorites.map((item) => item.year))].sort().reverse(),
+    [favorites],
+  );
   const [searchKey, setSearchKey] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -608,8 +589,11 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
                 >
                   <option value="">全部年度</option>
-                  <option value="2026">2026年</option>
-                  <option value="2025">2025年</option>
+                  {favoriteYears.map((year) => (
+                    <option key={year} value={year}>
+                      {year}年
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
