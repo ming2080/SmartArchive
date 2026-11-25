@@ -1,72 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { BookOpenCheck, Search, Clock, CheckCircle2, RotateCcw, ExternalLink, Filter, FileText, CheckCircle, ShieldAlert, X, Landmark, FileCheck } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { buildMyBorrowLists } from '../data/borrowAnalytics';
+import { mockArchiveBorrows, mockArchiveCatalogs } from '../data/mockData';
+import type { MyBorrowListItem } from '../types/archive';
 
 interface MyBorrowsViewProps {
   onShowMessage: (msg: string) => void;
 }
-
-interface PendingBorrowItem {
-  id: string;
-  borrowNo: string;
-  borrowUser: string;
-  borrowType: string;
-  borrowDept: string;
-  borrowDate: string;
-  returnDate: string;
-  purpose: string;
-  remark: string;
-  permission: string;
-  archiveTitle: string;
-  archiveNo: string;
-  status: '待审批';
-  fonds: string;
-  category: string;
-  retention: string;
-  security: string;
-}
-
-interface HistoryBorrowItem {
-  id: string;
-  status: '未归还' | '已归还' | '超期';
-  borrowNo: string;
-  borrowUser: string;
-  borrowType: string;
-  borrowDept: string;
-  borrowDate: string;
-  returnDate: string;
-  purpose: string;
-  remark: string;
-  permission: string;
-  archiveTitle: string;
-  archiveNo: string;
-  fonds: string;
-  category: string;
-  retention: string;
-  security: string;
-}
-
-const mockPendingBorrows: PendingBorrowItem[] = [
-  { id: 'p-1', borrowNo: 'DAJY-20261106-001', borrowUser: '周明远', borrowType: '实体档案', borrowDept: '技术研发部', borrowDate: '2026-11-06', returnDate: '2026-12-06', purpose: '项目参考与课题攻关', remark: '---', permission: '下载、打印', archiveTitle: '关于成立成都市就业工作领导小组的通知', archiveNo: '0110-WS-2021-Y-0001', status: '待审批', fonds: '成都市数字档案馆总库', category: '文书档案', retention: '永久', security: '机密' },
-  { id: 'p-2', borrowNo: 'DAJY-20261105-002', borrowUser: '张玉婷', borrowType: '电子档案', borrowDept: '市场营销部', borrowDate: '2026-11-05', returnDate: '2026-12-05', purpose: '竞品分析与数字资产研究', remark: '---', permission: '浏览、下载', archiveTitle: '成都市人民政府关于促进数字经济高质量发展的实施意见', archiveNo: '0110-WS-2021-Y-0002', status: '待审批', fonds: '成都市数字档案馆总库', category: '文书档案', retention: '30年', security: '秘密' },
-  { id: 'p-3', borrowNo: 'DAJY-20261104-003', borrowUser: '陈宏博', borrowType: '实体档案', borrowDept: '财务管理部', borrowDate: '2026-11-04', returnDate: '2026-12-04', purpose: '审计核对与决算审计', remark: '---', permission: '浏览', archiveTitle: '成都市财政局关于下达2021年市级重点产业专项资金预算的通知', archiveNo: '0110-KJ-2021-D30-0003', status: '待审批', fonds: '成都市国资委全宗', category: '会计档案', retention: '30年', security: '秘密' },
-  { id: 'p-4', borrowNo: 'DAJY-20261103-004', borrowUser: '林思源', borrowType: '电子档案', borrowDept: '人力资源部', borrowDate: '2026-11-03', returnDate: '2026-12-03', purpose: '内部规章制度修订', remark: '---', permission: '---', archiveTitle: '成都市住房和城乡建设局关于印发城市更新重点项目三年行动方案', archiveNo: '0110-WS-2021-Y-0004', status: '待审批', fonds: '成都市住房和城乡建设局全宗', category: '文书档案', retention: '10年', security: '公开' },
-  { id: 'p-5', borrowNo: 'DAJY-20261102-005', borrowUser: '郭建平', borrowType: '实体档案', borrowDept: '行政管理部', borrowDate: '2026-11-02', returnDate: '2026-12-02', purpose: '机构资质年审备查', remark: '---', permission: '---', archiveTitle: '关于推进全市老旧小区智慧安防与加装电梯联动机制的指导意见', archiveNo: '0110-WS-2021-Y-0005', status: '待审批', fonds: '成都市住房和城乡建设局全宗', category: '文书档案', retention: '10年', security: '公开' },
-  { id: 'p-6', borrowNo: 'DAJY-20261101-006', borrowUser: '郑海荣', borrowType: '电子档案', borrowDept: '工程建设部', borrowDate: '2026-11-01', returnDate: '2026-12-01', purpose: '天府国际机场配套高快速路网工程档案查阅', remark: '加急', permission: '下载、打印', archiveTitle: '成都市交通运输局关于天府国际机场配套高快速路网工程验收纪要', archiveNo: '0110-JJ-2020-Y-0006', status: '待审批', fonds: '成都市交通运输局全宗', category: '基建档案', retention: '永久', security: '内部' },
-  { id: 'p-7', borrowNo: 'DAJY-20261030-007', borrowUser: '许秀芳', borrowType: '实体档案', borrowDept: '国资监管处', borrowDate: '2026-10-30', returnDate: '2026-11-30', purpose: '市属国有企业混改专项审计', remark: '---', permission: '浏览', archiveTitle: '成都市国资委关于市属国有企业混合所有制改革专项审计报告', archiveNo: '0110-KJ-2020-D30-0007', status: '待审批', fonds: '成都市国资委全宗', category: '会计档案', retention: '30年', security: '机密' },
-  { id: 'p-8', borrowNo: 'DAJY-20261028-008', borrowUser: '黄建国', borrowType: '电子档案', borrowDept: '规划自然资源局', borrowDate: '2026-10-28', returnDate: '2026-11-28', purpose: '历史文化街区保护规划修编', remark: '---', permission: '浏览、下载', archiveTitle: '成都市规划和自然资源局关于历史文化街区保护规划修编方案', archiveNo: '0110-WS-2020-Y-0008', status: '待审批', fonds: '成都市规划和自然资源局全宗', category: '文书档案', retention: '永久', security: '公开' },
-  { id: 'p-9', borrowNo: 'DAJY-20261025-009', borrowUser: '李成峰', borrowType: '实体档案', borrowDept: '应急管理局', borrowDate: '2026-10-25', returnDate: '2026-11-25', purpose: '汛期城市排涝应急预案复盘', remark: '---', permission: '---', archiveTitle: '成都市应急管理局关于切实做好汛期城市排涝应急响应的紧急通知', archiveNo: '0110-WS-2020-Y-0009', status: '待审批', fonds: '成都市应急管理局全宗', category: '文书档案', retention: '30年', security: '内部' },
-  { id: 'p-10', borrowNo: 'DAJY-20261022-010', borrowUser: '唐梦琪', borrowType: '电子档案', borrowDept: '科技局', borrowDate: '2026-10-22', returnDate: '2026-11-22', purpose: '高密度城市群防灾减灾物联网科研结题', remark: '---', permission: '下载、打印', archiveTitle: '成都市科技局关于高密度城市群防灾减灾物联网科研项目立项批复', archiveNo: '0110-KY-2020-D30-0010', status: '待审批', fonds: '成都市科技局全宗', category: '科研档案', retention: '30年', security: '公开' },
-];
-
-const mockHistoryBorrows: HistoryBorrowItem[] = [
-  { id: 'h-1', status: '未归还', borrowNo: 'DAJY-20210727-001', borrowUser: '周明远', borrowType: '实体档案', borrowDept: '技术研发部', borrowDate: '2026-10-01', returnDate: '2026-11-01', purpose: '学习参考与标准研读', remark: '---', permission: '下载、打印', archiveTitle: '关于成立成都市就业工作领导小组的通知', archiveNo: '0110-WS-2021-Y-0001', fonds: '成都市数字档案馆总库', category: '文书档案', retention: '永久', security: '机密' },
-  { id: 'h-2', status: '已归还', borrowNo: 'DAJY-20210727-002', borrowUser: '张玉婷', borrowType: '电子档案', borrowDept: '市场营销部', borrowDate: '2026-09-15', returnDate: '2026-09-20', purpose: '系统架构调研', remark: '---', permission: '浏览、下载', archiveTitle: '成都市人民政府关于促进数字经济高质量发展的实施意见', archiveNo: '0110-WS-2021-Y-0002', fonds: '成都市数字档案馆总库', category: '文书档案', retention: '30年', security: '秘密' },
-  { id: 'h-3', status: '超期', borrowNo: 'DAJY-20210727-003', borrowUser: '陈宏博', borrowType: '电子档案', borrowDept: '财务管理部', borrowDate: '2026-08-10', returnDate: '2026-09-10', purpose: '历史数据对账', remark: '需催缴', permission: '浏览', archiveTitle: '成都市财政局关于下达2021年市级重点产业专项资金预算的通知', archiveNo: '0110-KJ-2021-D30-0003', fonds: '成都市国资委全宗', category: '会计档案', retention: '30年', security: '秘密' },
-  { id: 'h-4', status: '未归还', borrowNo: 'DAJY-20210727-004', borrowUser: '林思源', borrowType: '实体档案', borrowDept: '人力资源部', borrowDate: '2026-07-01', returnDate: '2026-08-01', purpose: '项目参考', remark: '---', permission: '---', archiveTitle: '成都市住房和城乡建设局关于印发城市更新重点项目三年行动方案', archiveNo: '0110-WS-2021-Y-0004', fonds: '成都市住房和城乡建设局全宗', category: '文书档案', retention: '10年', security: '公开' },
-  { id: 'h-5', status: '已归还', borrowNo: 'DAJY-20210727-005', borrowUser: '郭建平', borrowType: '实体档案', borrowDept: '行政管理部', borrowDate: '2026-06-01', returnDate: '2026-06-15', purpose: '资质年审', remark: '---', permission: '---', archiveTitle: '关于推进全市老旧小区智慧安防与加装电梯联动机制的指导意见', archiveNo: '0110-WS-2021-Y-0005', fonds: '成都市住房和城乡建设局全宗', category: '文书档案', retention: '10年', security: '公开' },
-  { id: 'h-6', status: '已归还', borrowNo: 'DAJY-20210727-006', borrowUser: '郑海荣', borrowType: '电子档案', borrowDept: '工程建设部', borrowDate: '2026-05-10', returnDate: '2026-05-20', purpose: '工程图纸比对', remark: '---', permission: '下载、打印', archiveTitle: '成都市交通运输局关于天府国际机场配套高快速路网工程验收纪要', archiveNo: '0110-JJ-2020-Y-0006', fonds: '成都市交通运输局全宗', category: '基建档案', retention: '永久', security: '内部' },
-];
 
 export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) => {
   const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending');
@@ -76,14 +17,20 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
 
   // Modals state
-  const [detailItem, setDetailItem] = useState<any | null>(null);
-  const [progressItem, setProgressItem] = useState<any | null>(null);
-  const [archiveDetailItem, setArchiveDetailItem] = useState<any | null>(null);
+  const [detailItem, setDetailItem] = useState<MyBorrowListItem | null>(null);
+  const [progressItem, setProgressItem] = useState<MyBorrowListItem | null>(null);
+  const [archiveDetailItem, setArchiveDetailItem] = useState<MyBorrowListItem | null>(null);
 
   const PAGE_SIZE = 10;
 
+  // 待审批 / 借阅历史两栏由共享借阅记录与档案目录推导，不再手写
+  const { pending: pendingBorrows, history: historyBorrows } = useMemo(
+    () => buildMyBorrowLists(mockArchiveBorrows, mockArchiveCatalogs),
+    [],
+  );
+
   // Pending filter
-  const filteredPending = mockPendingBorrows.filter((item) =>
+  const filteredPending = pendingBorrows.filter((item) =>
     item.borrowNo.toLowerCase().includes(searchKey.toLowerCase()) ||
     item.borrowUser.toLowerCase().includes(searchKey.toLowerCase()) ||
     item.archiveTitle.toLowerCase().includes(searchKey.toLowerCase()) ||
@@ -91,7 +38,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
   );
 
   // History filter
-  const filteredHistory = mockHistoryBorrows.filter((item) =>
+  const filteredHistory = historyBorrows.filter((item) =>
     item.borrowNo.toLowerCase().includes(searchKey.toLowerCase()) ||
     item.borrowUser.toLowerCase().includes(searchKey.toLowerCase()) ||
     item.archiveTitle.toLowerCase().includes(searchKey.toLowerCase()) ||
@@ -135,7 +82,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
           }`}
         >
-          待审批借阅 ({mockPendingBorrows.length})
+          待审批借阅 ({pendingBorrows.length})
         </button>
         <button
           type="button"
@@ -151,7 +98,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
           }`}
         >
-          借阅历史 ({mockHistoryBorrows.length})
+          借阅历史 ({historyBorrows.length})
         </button>
       </div>
 
@@ -347,8 +294,8 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <span className="text-slate-400 block mb-1">所属全宗</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{archiveDetailItem.fonds}</span>
+                  <span className="text-slate-400 block mb-1">所属全宗号</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{archiveDetailItem.fondsNo}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block mb-1">档案门类分类</span>

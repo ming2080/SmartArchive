@@ -1,10 +1,13 @@
 import type {
   ArchiveBorrowRecord,
+  ArchiveCatalogRecord,
   BorrowCategoryShare,
   BorrowDailyTrendPoint,
   BorrowMonthlyTrendPoint,
   BorrowPurposeShare,
   BorrowStatsSummary,
+  MyBorrowListItem,
+  MyBorrowLists,
 } from '../types/archive';
 
 /**
@@ -167,7 +170,7 @@ const REF_CODE_CATEGORY: Record<string, string> = {
 };
 
 /** 由档号中段取门类，如 JT-2026-WS-001-0089 -> 文书档案 */
-function categoryOf(refCode: string): string {
+export function categoryOf(refCode: string): string {
   const segment = refCode.split('-')[2];
   return REF_CODE_CATEGORY[segment] || '其他门类档案';
 }
@@ -203,4 +206,82 @@ export function buildBorrowPurposeShares(
     .map(([label, count]) => ({ label, count, pct: toPct(count, total) }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
     .slice(0, 4);
+}
+
+/**
+ * 我的借阅数据驱动：待审批 / 借阅历史两栏由共享借阅记录与档案目录推导，
+ * 不再手写。口径：
+ * - 待审批栏 = 状态为待审批的记录；历史栏 = 已借出（未归还）、已归还、
+ *   已逾期（超期）的记录，均按申请时间倒序；
+ * - 已批准（已通过审批尚未出库）与已驳回（未发生借阅）不进入本页两栏，
+ *   与原手写列表口径一致；
+ * - 借阅类型：纸质借阅为实体档案，电子查阅 / 打印复制为电子档案；
+ * - 电子文件权限：电子查阅为浏览、下载，纸质借阅为浏览，打印复制为下载、打印；
+ * - 备注取审批意见，无审批意见时为 ---；
+ * - 门类由档号中段映射（与借阅统计同一映射）；全宗号、保管期限、密级
+ *   由档号关联档案目录记录取得，未关联到目录时分别记为 --- / 其他门类档案 /
+ *   --- / ---。
+ */
+
+/** 借阅方式到本页借阅类型的映射 */
+const BORROW_TYPE_DISPLAY: Record<ArchiveBorrowRecord['borrowType'], MyBorrowListItem['borrowType']> = {
+  电子查阅: '电子档案',
+  纸质借阅: '实体档案',
+  打印复制: '电子档案',
+};
+
+/** 借阅方式到电子文件权限的映射 */
+const BORROW_PERMISSION: Record<ArchiveBorrowRecord['borrowType'], string> = {
+  电子查阅: '浏览、下载',
+  纸质借阅: '浏览',
+  打印复制: '下载、打印',
+};
+
+/** 共享借阅状态到本页展示状态的映射，未列入的状态不进入本页 */
+const MY_BORROW_STATUS: Record<string, MyBorrowListItem['status']> = {
+  待审批: '待审批',
+  已借出: '未归还',
+  已归还: '已归还',
+  已逾期: '超期',
+};
+
+/** 生成我的借阅两栏列表 */
+export function buildMyBorrowLists(
+  records: ArchiveBorrowRecord[],
+  catalogs: ArchiveCatalogRecord[],
+): MyBorrowLists {
+  const catalogByRefCode = new Map(catalogs.map((item) => [item.archiveRefCode, item]));
+  const toItem = (record: ArchiveBorrowRecord): MyBorrowListItem => {
+    const catalog = catalogByRefCode.get(record.archiveRefCode);
+    return {
+      id: record.id,
+      status: MY_BORROW_STATUS[record.status],
+      borrowNo: record.borrowNo,
+      borrowUser: record.borrower,
+      borrowType: BORROW_TYPE_DISPLAY[record.borrowType],
+      borrowDept: record.dept,
+      borrowDate: record.applyTime.slice(0, 10),
+      returnDate: record.expectedReturnTime.slice(0, 10),
+      purpose: record.purpose,
+      remark: record.approveRemark ?? '---',
+      permission: BORROW_PERMISSION[record.borrowType],
+      archiveTitle: record.archiveTitle,
+      archiveNo: record.archiveRefCode,
+      fondsNo: catalog?.fondsNo ?? '---',
+      category: categoryOf(record.archiveRefCode),
+      retention: catalog?.retentionPeriod ?? '---',
+      security: catalog?.securityLevel ?? '---',
+    };
+  };
+  const byApplyTimeDesc = (a: MyBorrowListItem, b: MyBorrowListItem) =>
+    b.borrowDate.localeCompare(a.borrowDate) || b.borrowNo.localeCompare(a.borrowNo);
+  const pending = records
+    .filter((item) => item.status === '待审批')
+    .map(toItem)
+    .sort(byApplyTimeDesc);
+  const history = records
+    .filter((item) => item.status === '已借出' || item.status === '已归还' || item.status === '已逾期')
+    .map(toItem)
+    .sort(byApplyTimeDesc);
+  return { pending, history };
 }

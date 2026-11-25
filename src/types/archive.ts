@@ -253,3 +253,29 @@ export interface BorrowPurposeShare {
   count: number;    // 单数
   pct: number;      // 占比（%，1 位小数）
 }
+
+// 10. 我的借阅 - 待审批 / 借阅历史列表（My Borrows）
+export interface MyBorrowListItem {
+  id: string;
+  status: '待审批' | '未归还' | '已归还' | '超期'; // 本页展示状态
+  borrowNo: string;        // 借阅单号
+  borrowUser: string;       // 借阅人
+  borrowType: '实体档案' | '电子档案'; // 借阅类型（纸质借阅为实体档案，其余为电子档案）
+  borrowDept: string;       // 借阅部门
+  borrowDate: string;       // 借阅时间 (YYYY-MM-DD)
+  returnDate: string;       // 归还时间 (YYYY-MM-DD)
+  purpose: string;          // 借阅目的
+  remark: string;           // 备注（审批意见，无则为 ---）
+  permission: string;       // 电子文件权限（由借阅方式推导）
+  archiveTitle: string;     // 档案题名
+  archiveNo: string;        // 档号
+  fondsNo: string;          // 所属全宗号（档案目录记录）
+  category: string;         // 档案门类（由档号中段映射）
+  retention: string;        // 保管期限（档案目录记录）
+  security: string;         // 密级（档案目录记录）
+}
+
+export interface MyBorrowLists {
+  pending: MyBorrowListItem[]; // 待审批借阅
+  history: MyBorrowListItem[]; // 借阅历史（已借出 / 已归还 / 已逾期）
+}
