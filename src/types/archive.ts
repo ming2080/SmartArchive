@@ -296,3 +296,15 @@ export interface MyFavoriteItem {
   level: string;            // 档案级别（目录记录未含，记为 ---）
   medium: string;           // 档案形态（由载体类型映射）
 }
+
+// 12. 我的 - 个人待办与处理履历（My Account）
+export interface PersonalTask {
+  id: string;
+  taskNo: string;           // 任务单号
+  taskName: string;         // 任务事项名称
+  taskType: string;         // 事项类型
+  submitTime: string;       // 提交时间
+  deadline: string;         // 办理期限
+  securityLevel: string;    // 密级要求
+  status: string;           // 当前进度
+}
