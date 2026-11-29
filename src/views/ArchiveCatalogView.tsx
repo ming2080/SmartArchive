@@ -15,6 +15,12 @@ import {
   Building2,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { mockArchiveCatalogs } from '../data/mockData';
+import {
+  CATALOG_CATEGORIES,
+  buildCatalogSearchDataset,
+} from '../data/catalogAnalytics';
+import type { CatalogSearchItem } from '../types/archive';
 
 interface ArchiveCatalogViewProps {
   onSelectRecord: (record: any) => void;
@@ -22,44 +28,7 @@ interface ArchiveCatalogViewProps {
   onShowMessage: (msg: string) => void;
 }
 
-interface ItemSearchRecord {
-  id: string;
-  title: string;          // 文件题名
-  year: number;           // 年度
-  archiveRefCode: string; // 文件档号
-  docNo: string;          // 文号
-  securityLevel: '公开' | '内部' | '秘密' | '机密'; // 密级
-  retentionPeriod: '永久' | '30年' | '10年'; // 保管期限
-  category: '文书档案' | '会计档案' | '工程档案' | '照片档案';
-  subCategory: '文书档案-文件' | '文书档案-案卷';
-  author: string;
-  creationDate: string;
-}
-
-// 2026 Recent Authentic Item Search Dataset (30 items)
-const mockItemSearchDataset: ItemSearchRecord[] = [
-  { id: 'itm-01', title: '关于成立成都市就业工作领导小组的通知', year: 2026, archiveRefCode: '0110-WS-2026-Y-BGS-0001', docNo: '国台办2026[001]号', securityLevel: '机密', retentionPeriod: '永久', category: '文书档案', subCategory: '文书档案-文件', author: '成都市人民政府办公室', creationDate: '2026-11-03' },
-  { id: 'itm-02', title: '关于印发2026年重点促进就业与创业扶持政策实施细则的通知', year: 2026, archiveRefCode: '0110-BS-2026-Y-BGS-0002', docNo: '国台办2026[002]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市人力资源和社会保障局', creationDate: '2026-11-02' },
-  { id: 'itm-03', title: '关于表彰2026年度稳岗扩就业先进单位与优秀个人的决定', year: 2026, archiveRefCode: '0110-WS-2026-Y-BGS-0003', docNo: '国台办2026[003]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-案卷', author: '成都市就业促进委员会', creationDate: '2026-11-01' },
-  { id: 'itm-04', title: '关于下达2026年高校毕业生就业创业专项补贴资金预算的通知', year: 2026, archiveRefCode: '0110-QE-2026-Y-BGS-0004', docNo: '国台办2026[004]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市财政局', creationDate: '2026-11-05' },
-  { id: 'itm-05', title: '关于开展全市就业困难人员一对一帮扶行动方案的批复', year: 2026, archiveRefCode: '0110-TE-2026-Y-BGS-0005', docNo: '国台办2026[005]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-案卷', author: '成都市发展和改革委员会', creationDate: '2026-11-05' },
-  { id: 'itm-06', title: '关于数字化智能交通三期工程就业岗位对接会议纪要', year: 2026, archiveRefCode: '0110-JT-2026-Y-BGS-0006', docNo: '市交字2026[088]号', securityLevel: '内部', retentionPeriod: '10年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市交通运输局', creationDate: '2026-11-05' },
-  { id: 'itm-07', title: '2026年第三季度全市各区县就业失业动态监测分析报告', year: 2026, archiveRefCode: '0110-CW-2026-Y-BGS-0007', docNo: '成府发2026[045]号', securityLevel: '公开', retentionPeriod: '10年', category: '文书档案', subCategory: '文书档案-案卷', author: '成都市统计局', creationDate: '2026-11-05' },
-  { id: 'itm-08', title: '关于推进灵活就业人员社会保险补贴申领通办流程的规范', year: 2026, archiveRefCode: '0110-YB-2026-Y-BGS-0008', docNo: '成医保发2026[012]号', securityLevel: '公开', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市医疗保障局', creationDate: '2026-11-05' },
-  { id: 'itm-09', title: '新建轨道交通5号线二期工程建设期间临时就业岗位调配记录', year: 2026, archiveRefCode: '0110-GD-2026-Y-BGS-0009', docNo: '轨交字2026[019]号', securityLevel: '内部', retentionPeriod: '10年', category: '工程档案', subCategory: '文书档案-文件', author: '成都市轨道交通集团', creationDate: '2026-11-04' },
-  { id: 'itm-10', title: '2026年全市高新技术企业R&D研发人员就业落户绿色通道批复', year: 2026, archiveRefCode: '0110-KJ-2026-Y-BGS-0010', docNo: '成科字2026[033]号', securityLevel: '公开', retentionPeriod: '永久', category: '文书档案', subCategory: '文书档案-文件', author: '成都市科学技术局', creationDate: '2026-11-04' },
-  { id: 'itm-11', title: '全市退役军人再就业创业培训基地建设工程竣工验收文件', year: 2026, archiveRefCode: '0110-TY-2026-Y-BGS-0011', docNo: '成退役字2026[008]号', securityLevel: '内部', retentionPeriod: '永久', category: '工程档案', subCategory: '文书档案-案卷', author: '成都市退役军人事务局', creationDate: '2026-11-04' },
-  { id: 'itm-12', title: '2026年三季度公立医院卫生技术人员就业编制核定备案表', year: 2026, archiveRefCode: '0110-WJ-2026-Y-BGS-0012', docNo: '成卫健发2026[051]号', securityLevel: '秘密', retentionPeriod: '30年', category: '会计档案', subCategory: '文书档案-文件', author: '成都市卫生健康委员会', creationDate: '2026-11-04' },
-  { id: 'itm-13', title: '市属高职院校产教融合实训基地毕业生就地就业意向协议汇总', year: 2026, archiveRefCode: '0110-JY-2026-Y-BGS-0013', docNo: '成教字2026[027]号', securityLevel: '公开', retentionPeriod: '10年', category: '文书档案', subCategory: '文书档案-案卷', author: '成都市教育局', creationDate: '2026-11-04' },
-  { id: 'itm-14', title: '全市残疾人就业保障金征缴与安置就业专项审计凭证表', year: 2026, archiveRefCode: '0110-SJ-2026-Y-BGS-0014', docNo: '成审字2026[018]号', securityLevel: '机密', retentionPeriod: '30年', category: '会计档案', subCategory: '文书档案-文件', author: '成都市审计局', creationDate: '2026-11-03' },
-  { id: 'itm-15', title: '2026年大型春季人才招聘会暨就业博览会现场高质高清照片', year: 2026, archiveRefCode: '0110-ZP-2026-Y-BGS-0015', docNo: '成宣图2026[099]号', securityLevel: '公开', retentionPeriod: '永久', category: '照片档案', subCategory: '文书档案-文件', author: '成都市委宣传部', creationDate: '2026-11-03' },
-  { id: 'itm-16', title: '关于东部新区新能源汽车产业园就业吸纳能力评估报告', year: 2026, archiveRefCode: '0110-HZ-2026-Y-BGS-0016', docNo: '成经合发2026[030]号', securityLevel: '内部', retentionPeriod: '30年', category: '工程档案', subCategory: '文书档案-案卷', author: '成都市经济合作局', creationDate: '2026-11-03' },
-  { id: 'itm-17', title: '2026年度全市生态环境监测人员专业就业资质考评清册', year: 2026, archiveRefCode: '0110-HJ-2026-Y-BGS-0017', docNo: '成环发2026[015]号', securityLevel: '公开', retentionPeriod: '10年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市生态环境局', creationDate: '2026-11-03' },
-  { id: 'itm-18', title: '全市公共资源交易平台电子竞标企业就业保障承诺声明', year: 2026, archiveRefCode: '0110-JY-2026-Y-BGS-0018', docNo: '成公资发2026[009]号', securityLevel: '内部', retentionPeriod: '10年', category: '会计档案', subCategory: '文书档案-文件', author: '成都市公共资源交易中心', creationDate: '2026-11-03' },
-  { id: 'itm-19', title: '关于防汛救灾应急队伍青年就业志愿者动员指令', year: 2026, archiveRefCode: '0110-YJ-2026-Y-BGS-0019', docNo: '成应字2026[040]号', securityLevel: '公开', retentionPeriod: '永久', category: '文书档案', subCategory: '文书档案-案卷', author: '成都市应急管理局', creationDate: '2026-11-02' },
-  { id: 'itm-20', title: '2026年市智慧城市数字平台研发人员就业合同与保密协议', year: 2026, archiveRefCode: '0110-DSJ-2026-Y-BGS-0020', docNo: '成数发2026[022]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市大数据政务局', creationDate: '2026-11-02' },
-  { id: 'itm-21', title: '市建筑工程质量监督站新招录专业工程师履历表', year: 2025, archiveRefCode: '0110-ZJ-2025-Y-BGS-0021', docNo: '成住建发2025[088]号', securityLevel: '秘密', retentionPeriod: '30年', category: '文书档案', subCategory: '文书档案-文件', author: '成都市住房和城乡建设局', creationDate: '2026-11-03' },
-];
+// 检索结果数据集由共享档案目录推导，见 src/data/catalogAnalytics.ts
 
 export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
   onSelectRecord,
@@ -73,9 +42,13 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
   const [companyFonds, setCompanyFonds] = useState('成都市住房和城乡建设局全宗');
   const [searchKeywords, setSearchKeywords] = useState('就业,WS,2026');
 
-  // Category Filter Tabs
-  const [activeMainCategory, setActiveMainCategory] = useState<'全部' | '文书档案' | '会计档案' | '工程档案' | '照片档案'>('文书档案');
-  const [activeSubCategory, setActiveSubCategory] = useState<'全部' | '文书档案-文件' | '文书档案-案卷'>('全部');
+  // 检索结果数据集由共享档案目录推导
+  const [catalogSearchDataset] = useState<CatalogSearchItem[]>(() =>
+    buildCatalogSearchDataset(mockArchiveCatalogs),
+  );
+
+  // Category Filter Tabs（门类与借阅统计、我的收藏同一档号中段映射）
+  const [activeMainCategory, setActiveMainCategory] = useState<string>('文书档案');
 
   // Multi-selection state
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -115,7 +88,7 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
   };
 
   // Filter dataset for result view
-  const filteredDataset = mockItemSearchDataset.filter((item) => {
+  const filteredDataset = catalogSearchDataset.filter((item) => {
     // Keyword match
     const keywordsArr = searchKeywords
       .split(/[,，\s]+/)
@@ -136,20 +109,8 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
     const matchesMainCat =
       activeMainCategory === '全部' || item.category === activeMainCategory;
 
-    // Sub category filter
-    const matchesSubCat =
-      activeSubCategory === '全部' || item.subCategory === activeSubCategory;
-
-    return matchesKeyword && matchesMainCat && matchesSubCat;
+    return matchesKeyword && matchesMainCat;
   }).sort((a, b) => (b.creationDate || "").localeCompare(a.creationDate || ""));
-
-  // Calculate totals by category
-  const countsMap = {
-    文书档案: mockItemSearchDataset.filter((i) => i.category === '文书档案').length,
-    会计档案: mockItemSearchDataset.filter((i) => i.category === '会计档案').length,
-    工程档案: mockItemSearchDataset.filter((i) => i.category === '工程档案').length,
-    照片档案: mockItemSearchDataset.filter((i) => i.category === '照片档案').length,
-  };
 
   // Sort descending by creation date/year
   const sortedDataset = [...filteredDataset].sort((a, b) => b.year - a.year);
@@ -434,105 +395,22 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
 
           {/* Primary Category Filter Tabs */}
           <div className="border-b border-slate-200 dark:border-slate-800 flex items-center gap-8 text-xs font-semibold overflow-x-auto">
-            <button
-              onClick={() => {
-                setActiveMainCategory('文书档案');
-                setCurrentPage(1);
-              }}
-              className={`pb-3 transition-colors whitespace-nowrap border-b-2 ${
-                activeMainCategory === '文书档案'
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              文书档案
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveMainCategory('会计档案');
-                setCurrentPage(1);
-              }}
-              className={`pb-3 transition-colors whitespace-nowrap border-b-2 ${
-                activeMainCategory === '会计档案'
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              会计档案
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveMainCategory('工程档案');
-                setCurrentPage(1);
-              }}
-              className={`pb-3 transition-colors whitespace-nowrap border-b-2 ${
-                activeMainCategory === '工程档案'
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              工程档案
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveMainCategory('照片档案');
-                setCurrentPage(1);
-              }}
-              className={`pb-3 transition-colors whitespace-nowrap border-b-2 ${
-                activeMainCategory === '照片档案'
-                  ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              照片档案
-            </button>
-          </div>
-
-          {/* Secondary Sub-Category Pills */}
-          <div className="flex items-center gap-3 text-xs">
-            <button
-              onClick={() => {
-                setActiveSubCategory('全部');
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-full border transition-all ${
-                activeSubCategory === '全部'
-                  ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
-              }`}
-            >
-              全部层级
-            </button>
-            <button
-              onClick={() => {
-                setActiveSubCategory('文书档案-文件');
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-full border transition-all ${
-                activeSubCategory === '文书档案-文件'
-                  ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
-              }`}
-            >
-              文书档案-文件
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveSubCategory('文书档案-案卷');
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-full border transition-all ${
-                activeSubCategory === '文书档案-案卷'
-                  ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-600 dark:text-blue-400 font-bold'
-                  : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400'
-              }`}
-            >
-              文书档案-案卷
-            </button>
+            {CATALOG_CATEGORIES.map((category) => (
+              <button
+                key={category}
+                onClick={() => {
+                  setActiveMainCategory(category);
+                  setCurrentPage(1);
+                }}
+                className={`pb-3 transition-colors whitespace-nowrap border-b-2 ${
+                  activeMainCategory === category
+                    ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
           </div>
 
           {/* Action Toolbar */}

@@ -308,3 +308,17 @@ export interface PersonalTask {
   securityLevel: string;    // 密级要求
   status: string;           // 当前进度
 }
+
+// 13. 条目检索 - 检索结果条目（Catalog Search）
+export interface CatalogSearchItem {
+  id: string;
+  title: string;            // 文件题名（档案目录记录）
+  year: number;             // 年度（形成时间年份）
+  archiveRefCode: string;   // 文件档号（档案目录记录）
+  docNo: string;            // 文号（目录记录未含，记为 ---）
+  securityLevel: '公开' | '内部' | '秘密' | '机密'; // 密级（档案目录记录）
+  retentionPeriod: '永久' | '30年' | '10年'; // 保管期限（档案目录记录）
+  category: string;         // 档案门类（由档号中段映射）
+  author: string;           // 责任者（档案目录记录）
+  creationDate: string;     // 成文日期（档案形成时间）
+}
