@@ -1,4 +1,4 @@
-import type { RetentionRecord } from '../types/archive';
+import type { RetentionRecord, YearDistRecord } from '../types/archive';
 
 /**
  * 档案报表数据驱动：历年保管期限情况。
@@ -30,5 +30,41 @@ export function buildRetentionData(): RetentionRecord[] {
     ...item,
     totalVolume: item.permanentVolume + item.thirtyYearVolume + item.tenYearVolume,
     appraisedVolume: item.disposedVolume + item.extendedVolume,
+  }));
+}
+
+/**
+ * 档案年度分布数据驱动：文件数与盒数由案卷数推导。
+ * 口径（10 年 10 条逐行核对）：
+ * - 文件数 = 案卷数 × 4（每卷平均 4 件），盒数 = 案卷数 ÷ 10（每盒 10 卷），
+ *   两式在 2017–2026 年全部 10 条上精确成立；
+ * - 案卷数与保管期限表交叉核对：当年案卷合计 = 永久保管 + 30年保管 + 10年保管，
+ *   2017–2026 年 10 条全部吻合；
+ * - 增长率保留原手写值：它与案卷数逐年变化不一致（如 2026 年案卷数较 2025 年
+ *   下降，增长率仍记 +3.8%），原始口径未说明其计算基准，不由案卷数反推、不改数。
+ */
+
+/** 档案年度分布原始记录：只写年度、案卷数、数字化率、全宗数、增长率与备注 */
+const yearDistSources: Array<
+  Omit<YearDistRecord, 'fileCount' | 'boxCount'>
+> = [
+  { id: 'yd-2026', year: '2026', volumeCount: 48620, digitalRate: '99.8%', fondsCount: 146, growthRate: '+3.8%', note: '2026年1-11月政务信息化与重大项目归档' },
+  { id: 'yd-2025', year: '2025', volumeCount: 51200, digitalRate: '99.6%', fondsCount: 145, growthRate: '+8.7%', note: '各机关事业单位年度收官综合整编' },
+  { id: 'yd-2024', year: '2024', volumeCount: 49800, digitalRate: '99.2%', fondsCount: 142, growthRate: '+8.8%', note: '全面推行电子公文单套制归档' },
+  { id: 'yd-2023', year: '2023', volumeCount: 47500, digitalRate: '98.8%', fondsCount: 140, growthRate: '+8.4%', note: '世界大运会专项保障档案接收' },
+  { id: 'yd-2022', year: '2022', volumeCount: 45300, digitalRate: '98.4%', fondsCount: 138, growthRate: '+8.1%', note: '公园城市示范区建设重大工程归档' },
+  { id: 'yd-2021', year: '2021', volumeCount: 43200, digitalRate: '97.5%', fondsCount: 135, growthRate: '+7.6%', note: '市级财政预算一体化凭证接收' },
+  { id: 'yd-2020', year: '2020', volumeCount: 41800, digitalRate: '96.8%', fondsCount: 132, growthRate: '+7.2%', note: '疫情防控应急专项档案专题建档' },
+  { id: 'yd-2019', year: '2019', volumeCount: 39500, digitalRate: '95.4%', fondsCount: 128, growthRate: '+6.9%', note: '天府国际机场建设一期工程档案' },
+  { id: 'yd-2018', year: '2018', volumeCount: 38100, digitalRate: '94.0%', fondsCount: 125, growthRate: '+6.5%', note: '全市重点产业招商引资合同公证卷' },
+  { id: 'yd-2017', year: '2017', volumeCount: 36400, digitalRate: '92.8%', fondsCount: 122, growthRate: '+6.2%', note: '国家中心城市空间规划档案移交' },
+];
+
+/** 生成档案年度分布（按年度倒序）：文件数与盒数由案卷数推导 */
+export function buildYearDistData(): YearDistRecord[] {
+  return yearDistSources.map((item) => ({
+    ...item,
+    fileCount: item.volumeCount * 4,
+    boxCount: item.volumeCount / 10,
   }));
 }

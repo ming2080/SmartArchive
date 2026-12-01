@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { NavigationModule } from '../types/archive';
-import { buildRetentionData } from '../data/reportAnalytics';
+import { buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
 
 interface ArchiveReportsViewProps {
   submodule?: 'report_stats' | 'report_annual';
@@ -65,18 +65,7 @@ interface RepoDistRecord {
   manager: string;
 }
 
-// 2. 档案年度分布数据项 (对应截图主表，包含近10年真实数据)
-interface YearDistRecord {
-  id: string;
-  year: string;
-  volumeCount: number;      // 案卷数 (卷) - 替换张三
-  fileCount: number;        // 文件数 (件)
-  boxCount: number;         // 盒数 (盒)
-  digitalRate: string;      // 数字化率
-  fondsCount: number;       // 形成全宗数
-  growthRate: string;       // 增长率
-  note: string;
-}
+// 2. 档案年度分布数据项见 src/data/reportAnalytics.ts：文件数与盒数由案卷数推导
 
 // 3. 历年维护情况数据项
 interface MaintenanceRecord {
@@ -130,19 +119,7 @@ const mockRepoDistData: RepoDistRecord[] = [
   { id: 'rd-10', repoCode: '20号库', repoName: '重大外事文献库', category: '外事档案', volumeCount: 21400, fileCount: 64200, boxCount: 1070, digitalRate: '99.7%', capacityRate: '42.8%', manager: '林秀英' },
 ];
 
-// 真实数据集合 2: 全宗统计 - 档案年度分布 (近年2017~2026年，共10条，严格满足每页10条)
-const mockAllYearDistData: YearDistRecord[] = [
-  { id: 'yd-2026', year: '2026', volumeCount: 48620, fileCount: 194480, boxCount: 4862, digitalRate: '99.8%', fondsCount: 146, growthRate: '+3.8%', note: '2026年1-11月政务信息化与重大项目归档' },
-  { id: 'yd-2025', year: '2025', volumeCount: 51200, fileCount: 204800, boxCount: 5120, digitalRate: '99.6%', fondsCount: 145, growthRate: '+8.7%', note: '各机关事业单位年度收官综合整编' },
-  { id: 'yd-2024', year: '2024', volumeCount: 49800, fileCount: 199200, boxCount: 4980, digitalRate: '99.2%', fondsCount: 142, growthRate: '+8.8%', note: '全面推行电子公文单套制归档' },
-  { id: 'yd-2023', year: '2023', volumeCount: 47500, fileCount: 190000, boxCount: 4750, digitalRate: '98.8%', fondsCount: 140, growthRate: '+8.4%', note: '世界大运会专项保障档案接收' },
-  { id: 'yd-2022', year: '2022', volumeCount: 45300, fileCount: 181200, boxCount: 4530, digitalRate: '98.4%', fondsCount: 138, growthRate: '+8.1%', note: '公园城市示范区建设重大工程归档' },
-  { id: 'yd-2021', year: '2021', volumeCount: 43200, fileCount: 172800, boxCount: 4320, digitalRate: '97.5%', fondsCount: 135, growthRate: '+7.6%', note: '市级财政预算一体化凭证接收' },
-  { id: 'yd-2020', year: '2020', volumeCount: 41800, fileCount: 167200, boxCount: 4180, digitalRate: '96.8%', fondsCount: 132, growthRate: '+7.2%', note: '疫情防控应急专项档案专题建档' },
-  { id: 'yd-2019', year: '2019', volumeCount: 39500, fileCount: 158000, boxCount: 3950, digitalRate: '95.4%', fondsCount: 128, growthRate: '+6.9%', note: '天府国际机场建设一期工程档案' },
-  { id: 'yd-2018', year: '2018', volumeCount: 38100, fileCount: 152400, boxCount: 3810, digitalRate: '94.0%', fondsCount: 125, growthRate: '+6.5%', note: '全市重点产业招商引资合同公证卷' },
-  { id: 'yd-2017', year: '2017', volumeCount: 36400, fileCount: 145600, boxCount: 3640, digitalRate: '92.8%', fondsCount: 122, growthRate: '+6.2%', note: '国家中心城市空间规划档案移交' },
-];
+// 档案年度分布见 src/data/reportAnalytics.ts：buildYearDistData() 由案卷数推导文件数与盒数
 
 // 真实数据集合 3: 历年维护情况 (10条)
 const mockMaintenanceData: MaintenanceRecord[] = [
@@ -268,6 +245,9 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
     onShowMessage(`已切换至目录：【${nodeNames[key]}】，右侧数据与图表已实时更新！`);
   };
 
+  // 档案年度分布：文件数与盒数由案卷数推导（见 src/data/reportAnalytics.ts）
+  const yearDistData = buildYearDistData();
+
   // 根据选中的左侧节点获取当前数据列表 (保证全部有数据且与左侧精准联动)
   const getActiveStatsData = () => {
     // 1. 各档案库数量分布
@@ -276,7 +256,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
     }
     // 2. 全宗统计 - 档案年度分布 (严格对应截图)
     if (selectedTreeNode === 'all_year_dist') {
-      return mockAllYearDistData;
+      return yearDistData;
     }
     // 3. 全宗统计 - 历年维护情况
     if (selectedTreeNode === 'all_maintenance') {
@@ -297,7 +277,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
       selectedSubRepo === '11' ? 1.0 : selectedSubRepo === '12' ? 0.45 : selectedSubRepo === '13' ? 0.38 : 0.22;
 
     if (selectedTreeNode === 'repo_year_dist') {
-      return mockAllYearDistData.map((d) => ({
+      return yearDistData.map((d) => ({
         ...d,
         id: `repo-${selectedSubRepo}-${d.id}`,
         volumeCount: Math.round(d.volumeCount * multiplier),
@@ -334,7 +314,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
       }));
     }
 
-    return mockAllYearDistData;
+    return yearDistData;
   };
 
   const currentStatsDataList = getActiveStatsData();
@@ -1054,7 +1034,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
                         <span className="text-[10px] text-slate-400 font-mono">单位: 卷 / 人次</span>
                       </div>
                       <div className="space-y-2 pt-1 text-xs">
-                        {mockAllYearDistData.slice(0, 6).map((item) => (
+                        {yearDistData.slice(0, 6).map((item) => (
                           <div key={item.id} className="space-y-1">
                             <div className="flex justify-between text-[11px]">
                               <span className="font-semibold text-slate-700 dark:text-slate-300">{item.year}年度</span>

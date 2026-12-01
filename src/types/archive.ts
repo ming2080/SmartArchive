@@ -210,6 +210,19 @@ export interface RetentionRecord {
   extendedVolume: number;   // 延期保管数 (卷)
 }
 
+// 8b. 档案报表 - 档案年度分布 (Report Analytics)
+export interface YearDistRecord {
+  id: string;
+  year: string;
+  volumeCount: number;      // 案卷数 (卷)
+  fileCount: number;        // 文件数 (件)，由案卷数 × 4 推导
+  boxCount: number;         // 盒数 (盒)，由案卷数 ÷ 10 推导
+  digitalRate: string;      // 数字化率
+  fondsCount: number;       // 形成全宗数
+  growthRate: string;       // 增长率
+  note: string;
+}
+
 // 9. 档案利用 - 借阅统计 (Borrow Analytics)
 export interface BorrowStatsSummary {
   totalCount: number;        // 借阅记录总数（单），即累计借阅利用总量
