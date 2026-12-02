@@ -1,4 +1,4 @@
-import type { RetentionRecord, YearDistRecord } from '../types/archive';
+import type { RepoDistRecord, RetentionRecord, YearDistRecord } from '../types/archive';
 
 /**
  * 档案报表数据驱动：历年保管期限情况。
@@ -66,5 +66,36 @@ export function buildYearDistData(): YearDistRecord[] {
     ...item,
     fileCount: item.volumeCount * 4,
     boxCount: item.volumeCount / 10,
+  }));
+}
+
+/**
+ * 各档案库数量分布数据驱动：盒数由案卷数推导。
+ * 口径（10 库 10 条逐行核对）：
+ * - 盒数 = 案卷数 ÷ 20（每盒 20 卷），10 条全部精确成立；
+ *   合计校验：案卷合计 1,404,920 卷，盒数合计 70,246 盒，1,404,920 ÷ 20 = 70,246 吻合；
+ * - 文件数保留原手写值：件/卷比在 10 条中为 1–6 不等（如声像 2.0、实物 1.0、
+ *   人事 6.0，文书 1,682,000 ÷ 556,400 ≈ 3.02），无统一口径，不由案卷数反推、不改数。
+ */
+
+/** 各档案库数量分布原始记录：只写库号、库名、门类、案卷数、文件数、数字化率、库容占用率与管理员 */
+const repoDistSources: Array<Omit<RepoDistRecord, 'boxCount'>> = [
+  { id: 'rd-01', repoCode: '11号库', repoName: '文书档案库房', category: '文书档案', volumeCount: 556400, fileCount: 1682000, digitalRate: '99.8%', capacityRate: '79.5%', manager: '王建华' },
+  { id: 'rd-02', repoCode: '12号库', repoName: '会计档案库房', category: '会计档案', volumeCount: 238100, fileCount: 714300, digitalRate: '99.5%', capacityRate: '79.4%', manager: '李志强' },
+  { id: 'rd-03', repoCode: '13号库', repoName: '基建档案库房', category: '基建档案', volumeCount: 191200, fileCount: 573600, digitalRate: '99.2%', capacityRate: '76.5%', manager: '陈海峰' },
+  { id: 'rd-04', repoCode: '14号库', repoName: '设备档案库房', category: '设备档案', volumeCount: 109800, fileCount: 329400, digitalRate: '98.9%', capacityRate: '61.0%', manager: '郑慧敏' },
+  { id: 'rd-05', repoCode: '15号库', repoName: '照片档案库房', category: '照片档案', volumeCount: 95600, fileCount: 286800, digitalRate: '100.0%', capacityRate: '79.7%', manager: '周雅婷' },
+  { id: 'rd-06', repoCode: '16号库', repoName: '声像档案库房', category: '声像档案', volumeCount: 66800, fileCount: 133600, digitalRate: '100.0%', capacityRate: '44.5%', manager: '孙培强' },
+  { id: 'rd-07', repoCode: '17号库', repoName: '实物档案库房', category: '实物档案', volumeCount: 51020, fileCount: 51020, digitalRate: '97.6%', capacityRate: '50.1%', manager: '钱学亮' },
+  { id: 'rd-08', repoCode: '18号库', repoName: '科技农业特藏库', category: '科技档案', volumeCount: 42100, fileCount: 126300, digitalRate: '99.1%', capacityRate: '58.2%', manager: '黄文杰' },
+  { id: 'rd-09', repoCode: '19号库', repoName: '干部人事专档库', category: '人事档案', volumeCount: 32500, fileCount: 195000, digitalRate: '100.0%', capacityRate: '65.0%', manager: '赵敏' },
+  { id: 'rd-10', repoCode: '20号库', repoName: '重大外事文献库', category: '外事档案', volumeCount: 21400, fileCount: 64200, digitalRate: '99.7%', capacityRate: '42.8%', manager: '林秀英' },
+];
+
+/** 生成各档案库数量分布：盒数由案卷数推导 */
+export function buildRepoDistData(): RepoDistRecord[] {
+  return repoDistSources.map((item) => ({
+    ...item,
+    boxCount: item.volumeCount / 20,
   }));
 }

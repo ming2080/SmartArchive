@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { NavigationModule } from '../types/archive';
-import { buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
+import { buildRepoDistData, buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
 
 interface ArchiveReportsViewProps {
   submodule?: 'report_stats' | 'report_annual';
@@ -51,19 +51,7 @@ export type StatTreeNodeKey =
   | 'repo_utilization'    // 分档案库统计 - 历年利用情况
   | 'repo_retention';     // 分档案库统计 - 历年保管期限情况
 
-// 1. 各档案库数量分布数据项
-interface RepoDistRecord {
-  id: string;
-  repoCode: string;
-  repoName: string;
-  category: string;
-  volumeCount: number;
-  fileCount: number;
-  boxCount: number;
-  digitalRate: string;
-  capacityRate: string;
-  manager: string;
-}
+// 1. 各档案库数量分布数据项见 src/types/archive.ts；数据见 src/data/reportAnalytics.ts：盒数由案卷数 ÷ 20 推导
 
 // 2. 档案年度分布数据项见 src/data/reportAnalytics.ts：文件数与盒数由案卷数推导
 
@@ -105,19 +93,7 @@ const repoList = [
   { code: '17', name: '实物档案库房' },
 ];
 
-// 真实数据集合 1: 各档案库数量分布 (10条)
-const mockRepoDistData: RepoDistRecord[] = [
-  { id: 'rd-01', repoCode: '11号库', repoName: '文书档案库房', category: '文书档案', volumeCount: 556400, fileCount: 1682000, boxCount: 27820, digitalRate: '99.8%', capacityRate: '79.5%', manager: '王建华' },
-  { id: 'rd-02', repoCode: '12号库', repoName: '会计档案库房', category: '会计档案', volumeCount: 238100, fileCount: 714300, boxCount: 11905, digitalRate: '99.5%', capacityRate: '79.4%', manager: '李志强' },
-  { id: 'rd-03', repoCode: '13号库', repoName: '基建档案库房', category: '基建档案', volumeCount: 191200, fileCount: 573600, boxCount: 9560, digitalRate: '99.2%', capacityRate: '76.5%', manager: '陈海峰' },
-  { id: 'rd-04', repoCode: '14号库', repoName: '设备档案库房', category: '设备档案', volumeCount: 109800, fileCount: 329400, boxCount: 5490, digitalRate: '98.9%', capacityRate: '61.0%', manager: '郑慧敏' },
-  { id: 'rd-05', repoCode: '15号库', repoName: '照片档案库房', category: '照片档案', volumeCount: 95600, fileCount: 286800, boxCount: 4780, digitalRate: '100.0%', capacityRate: '79.7%', manager: '周雅婷' },
-  { id: 'rd-06', repoCode: '16号库', repoName: '声像档案库房', category: '声像档案', volumeCount: 66800, fileCount: 133600, boxCount: 3340, digitalRate: '100.0%', capacityRate: '44.5%', manager: '孙培强' },
-  { id: 'rd-07', repoCode: '17号库', repoName: '实物档案库房', category: '实物档案', volumeCount: 51020, fileCount: 51020, boxCount: 2551, digitalRate: '97.6%', capacityRate: '50.1%', manager: '钱学亮' },
-  { id: 'rd-08', repoCode: '18号库', repoName: '科技农业特藏库', category: '科技档案', volumeCount: 42100, fileCount: 126300, boxCount: 2105, digitalRate: '99.1%', capacityRate: '58.2%', manager: '黄文杰' },
-  { id: 'rd-09', repoCode: '19号库', repoName: '干部人事专档库', category: '人事档案', volumeCount: 32500, fileCount: 195000, boxCount: 1625, digitalRate: '100.0%', capacityRate: '65.0%', manager: '赵敏' },
-  { id: 'rd-10', repoCode: '20号库', repoName: '重大外事文献库', category: '外事档案', volumeCount: 21400, fileCount: 64200, boxCount: 1070, digitalRate: '99.7%', capacityRate: '42.8%', manager: '林秀英' },
-];
+// 各档案库数量分布见 src/data/reportAnalytics.ts：buildRepoDistData() 由案卷数推导盒数
 
 // 档案年度分布见 src/data/reportAnalytics.ts：buildYearDistData() 由案卷数推导文件数与盒数
 
@@ -245,6 +221,9 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
     onShowMessage(`已切换至目录：【${nodeNames[key]}】，右侧数据与图表已实时更新！`);
   };
 
+  // 各档案库数量分布：盒数由案卷数推导（见 src/data/reportAnalytics.ts）
+  const repoDistData = buildRepoDistData();
+
   // 档案年度分布：文件数与盒数由案卷数推导（见 src/data/reportAnalytics.ts）
   const yearDistData = buildYearDistData();
 
@@ -252,7 +231,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
   const getActiveStatsData = () => {
     // 1. 各档案库数量分布
     if (selectedTreeNode === 'all_repo_dist') {
-      return mockRepoDistData;
+      return repoDistData;
     }
     // 2. 全宗统计 - 档案年度分布 (严格对应截图)
     if (selectedTreeNode === 'all_year_dist') {

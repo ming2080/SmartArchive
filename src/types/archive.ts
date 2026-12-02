@@ -223,6 +223,20 @@ export interface YearDistRecord {
   note: string;
 }
 
+// 8c. 档案报表 - 各档案库数量分布 (Report Analytics)
+export interface RepoDistRecord {
+  id: string;
+  repoCode: string;
+  repoName: string;
+  category: string;
+  volumeCount: number;      // 案卷数 (卷)
+  fileCount: number;        // 文件数 (件)，保留原手写值（件/卷比在 10 条中为 1–6 不等，无统一口径）
+  boxCount: number;         // 盒数 (盒)，由案卷数 ÷ 20 推导
+  digitalRate: string;      // 数字化率
+  capacityRate: string;     // 库容占用率
+  manager: string;          // 库房管理员
+}
+
 // 9. 档案利用 - 借阅统计 (Borrow Analytics)
 export interface BorrowStatsSummary {
   totalCount: number;        // 借阅记录总数（单），即累计借阅利用总量
