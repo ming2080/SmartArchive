@@ -237,6 +237,19 @@ export interface RepoDistRecord {
   manager: string;          // 库房管理员
 }
 
+// 8d. 档案报表 - 历年维护情况 (Report Analytics)
+export interface MaintenanceRecord {
+  id: string;
+  year: string;
+  projectName: string;      // 维护项目
+  maintainType: string;     // 维护类型
+  processedVolume: number;  // 处理案卷数 (卷)
+  processedFiles: number;   // 处理文件数 (件)，由处理案卷数 × 每卷平均件数推导
+  qualifiedRate: string;    // 合规达标率
+  technician: string;       // 责任技师
+  status: string;           // 状态
+}
+
 // 9. 档案利用 - 借阅统计 (Borrow Analytics)
 export interface BorrowStatsSummary {
   totalCount: number;        // 借阅记录总数（单），即累计借阅利用总量

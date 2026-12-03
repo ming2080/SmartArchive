@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { NavigationModule } from '../types/archive';
-import { buildRepoDistData, buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
+import { buildMaintenanceData, buildRepoDistData, buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
 
 interface ArchiveReportsViewProps {
   submodule?: 'report_stats' | 'report_annual';
@@ -55,18 +55,7 @@ export type StatTreeNodeKey =
 
 // 2. 档案年度分布数据项见 src/data/reportAnalytics.ts：文件数与盒数由案卷数推导
 
-// 3. 历年维护情况数据项
-interface MaintenanceRecord {
-  id: string;
-  year: string;
-  projectName: string;      // 维护项目
-  maintainType: string;     // 维护类型
-  processedVolume: number;  // 处理案卷数
-  processedFiles: number;   // 处理文件数
-  qualifiedRate: string;    // 合规达标率
-  technician: string;       // 责任技师
-  status: string;           // 状态
-}
+// 3. 历年维护情况数据项见 src/types/archive.ts；数据见 src/data/reportAnalytics.ts：处理文件数由处理案卷数与维护类型推导
 
 // 4. 历年利用情况数据项
 interface UtilizationRecord {
@@ -97,19 +86,7 @@ const repoList = [
 
 // 档案年度分布见 src/data/reportAnalytics.ts：buildYearDistData() 由案卷数推导文件数与盒数
 
-// 真实数据集合 3: 历年维护情况 (10条)
-const mockMaintenanceData: MaintenanceRecord[] = [
-  { id: 'mt-01', year: '2026', projectName: '破损历史公文抢救性脱酸与丝网加固', maintainType: '脱酸加固修复', processedVolume: 2450, processedFiles: 12250, qualifiedRate: '100.0%', technician: '王海滨', status: '已质检验收' },
-  { id: 'mt-02', year: '2026', projectName: '高保真数字翻拍与彩色防霉微环境处置', maintainType: '数字化保护', processedVolume: 3100, processedFiles: 18600, qualifiedRate: '99.8%', technician: '周雅婷', status: '已质检验收' },
-  { id: 'mt-03', year: '2025', projectName: '重点历史工程图纸平整修裱与去褶处理', maintainType: '图纸精修', processedVolume: 1850, processedFiles: 7400, qualifiedRate: '99.5%', technician: '刘世荣', status: '已质检验收' },
-  { id: 'mt-04', year: '2025', projectName: '七氟丙烷气体灭火管网充压与传感器标定', maintainType: '安防消防维保', processedVolume: 4200, processedFiles: 21000, qualifiedRate: '100.0%', technician: '郑慧敏', status: '定期巡检合格' },
-  { id: 'mt-05', year: '2024', projectName: '声像历史磁带消磁检测与无损转录翻拍', maintainType: '声像防磁维护', processedVolume: 1280, processedFiles: 3840, qualifiedRate: '100.0%', technician: '孙培强', status: '已质检验收' },
-  { id: 'mt-06', year: '2024', projectName: '特藏库微循环恒温恒湿空调系统综合调优', maintainType: '微环境调控', processedVolume: 5600, processedFiles: 28000, qualifiedRate: '99.7%', technician: '王建华', status: '正常运行' },
-  { id: 'mt-07', year: '2023', projectName: '纸质文书档案防虫防霉绿色环保消杀熏蒸', maintainType: '防虫防霉', processedVolume: 8200, processedFiles: 41000, qualifiedRate: '100.0%', technician: '陈海峰', status: '已复检无虫害' },
-  { id: 'mt-08', year: '2023', projectName: '老旧底片胶卷冷藏特种无酸纸袋分装更换', maintainType: '保护封套更换', processedVolume: 1950, processedFiles: 9750, qualifiedRate: '99.6%', technician: '周雅婷', status: '已质检验收' },
-  { id: 'mt-09', year: '2022', projectName: '全宗档案元数据条目完整性补漏复核', maintainType: '数据质量治理', processedVolume: 6400, processedFiles: 32000, qualifiedRate: '99.4%', technician: '李志强', status: '已建档入库' },
-  { id: 'mt-10', year: '2022', projectName: '库区密集架机械导轨激光校准与电气润滑', maintainType: '机械系统保养', processedVolume: 4800, processedFiles: 24000, qualifiedRate: '100.0%', technician: '郑慧敏', status: '保养合格' },
-];
+// 历年维护情况见 src/data/reportAnalytics.ts：buildMaintenanceData() 由处理案卷数与维护类型推导处理文件数
 
 // 真实数据集合 4: 历年利用情况 (10条)
 const mockUtilizationData: UtilizationRecord[] = [
@@ -227,6 +204,9 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
   // 档案年度分布：文件数与盒数由案卷数推导（见 src/data/reportAnalytics.ts）
   const yearDistData = buildYearDistData();
 
+  // 历年维护情况：处理文件数由处理案卷数与维护类型推导（见 src/data/reportAnalytics.ts）
+  const maintenanceData = buildMaintenanceData();
+
   // 根据选中的左侧节点获取当前数据列表 (保证全部有数据且与左侧精准联动)
   const getActiveStatsData = () => {
     // 1. 各档案库数量分布
@@ -239,7 +219,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
     }
     // 3. 全宗统计 - 历年维护情况
     if (selectedTreeNode === 'all_maintenance') {
-      return mockMaintenanceData;
+      return maintenanceData;
     }
     // 4. 全宗统计 - 历年利用情况
     if (selectedTreeNode === 'all_utilization') {
@@ -266,7 +246,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
       }));
     }
     if (selectedTreeNode === 'repo_maintenance') {
-      return mockMaintenanceData.map((d) => ({
+      return maintenanceData.map((d) => ({
         ...d,
         id: `repo-${selectedSubRepo}-${d.id}`,
         projectName: `${currentRepoObj.name} · ${d.projectName}`,
