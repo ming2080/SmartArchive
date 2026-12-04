@@ -250,6 +250,27 @@ export interface MaintenanceRecord {
   status: string;           // 状态
 }
 
+// 8e. 库房统计 - 密集架与库容资产明细 (Repository Analytics)
+export interface RackStatisticItem {
+  id: string;
+  repoCode: string;          // 11 ~ 17
+  repoName: string;          // 文书档案库房, 会计档案库房...
+  rackCode: string;          // 001架, 002架...
+  rackType: string;          // 智能电动密集架, 恒温恒湿特藏架, 防磁安全柜, 充氮标本展柜
+  totalSlots: number;        // 总格位数 (72, 96, 120, 144)
+  usedSlots: number;         // 已用格位
+  boxCount: number;          // 存放档案盒数 (盒)，由已用格位 × 10 推导
+  volumeCount: number;       // 在库卷数 (卷)，由盒数 × 每盒卷数推导（实物库房 1 卷/盒，其余 3 卷/盒）
+  usageRate: number;         // 负荷率 (百分比)，保留原手写值（见 repositoryAnalytics.ts 说明）
+  tempReading: string;       // 19.4℃
+  humidityReading: string;   // 52%RH
+  rfidCoverage: string;      // 100%
+  envStatus: '恒温恒湿' | '正常' | '适宜' | '低温冷藏' | '防磁屏蔽' | '充氮密封';
+  safetyCheck: '已安防巡检' | '实时布防';
+  manager: string;           // 责任人
+  lastAuditTime: string;     // 盘点时间
+}
+
 // 9. 档案利用 - 借阅统计 (Borrow Analytics)
 export interface BorrowStatsSummary {
   totalCount: number;        // 借阅记录总数（单），即累计借阅利用总量
