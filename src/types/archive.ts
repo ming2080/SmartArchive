@@ -144,6 +144,13 @@ export interface SystemAuditRecord {
 }
 
 // 7. 工作台数据驱动 (Dashboard Analytics)
+// 系统审计三员卡片：每员的审计日志条数、高风险条数与警告条数
+export interface RoleLogCount {
+  role: '系统管理员' | '安全保密员' | '安全审计员';
+  logCount: number; // 该角色的操作日志条数
+  highRiskCount: number; // 其中安全级别为高风险的条数
+  warningCount: number; // 其中安全级别为警告的条数
+}
 export type ReturnReminderStatusKind = 'today' | 'upcoming' | 'overdue';
 
 export interface ReturnReminderStatus {

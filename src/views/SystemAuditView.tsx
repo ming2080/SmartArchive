@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Search, ShieldAlert, Lock, UserCheck, ShieldCheck, Download, AlertTriangle } from 'lucide-react';
 import { SystemAuditRecord } from '../types/archive';
 import { mockSystemAuditLogs } from '../data/mockData';
+import { buildRoleLogCounts } from '../data/auditAnalytics';
 import { Pagination } from '../components/Pagination';
 
 interface SystemAuditViewProps {
@@ -18,6 +19,15 @@ export const SystemAuditView: React.FC<SystemAuditViewProps> = ({
   const [roleFilter, setRoleFilter] = useState('全部角色');
   const [riskFilter, setRiskFilter] = useState('全部级别');
   const [currentPage, setCurrentPage] = useState(1);
+
+  // 三员卡片数据驱动：每员的日志条数与高风险条数由审计日志推导
+  const roleLogCounts = buildRoleLogCounts(dataList);
+  const roleCountOf = (role: string) =>
+    roleLogCounts.find((item) => item.role === role) ?? {
+      logCount: 0,
+      highRiskCount: 0,
+      warningCount: 0,
+    };
 
   const PAGE_SIZE = 10;
 
@@ -83,6 +93,10 @@ export const SystemAuditView: React.FC<SystemAuditViewProps> = ({
           <div>
             <div className="text-xs font-bold text-slate-900 dark:text-slate-100">系统管理员</div>
             <div className="text-[11px] text-slate-500">负责系统运维、全宗配置与环境监控</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              审计日志 {roleCountOf('系统管理员').logCount} 条 · 高风险{' '}
+              {roleCountOf('系统管理员').highRiskCount} 条
+            </div>
           </div>
         </div>
 
@@ -93,6 +107,10 @@ export const SystemAuditView: React.FC<SystemAuditViewProps> = ({
           <div>
             <div className="text-xs font-bold text-slate-900 dark:text-slate-100">安全保密员</div>
             <div className="text-[11px] text-slate-500">负责用户权限划定、密级授权与安全策略</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              审计日志 {roleCountOf('安全保密员').logCount} 条 · 高风险{' '}
+              {roleCountOf('安全保密员').highRiskCount} 条
+            </div>
           </div>
         </div>
 
@@ -103,6 +121,10 @@ export const SystemAuditView: React.FC<SystemAuditViewProps> = ({
           <div>
             <div className="text-xs font-bold text-slate-900 dark:text-slate-100">安全审计员</div>
             <div className="text-[11px] text-slate-500">负责所有操作记录审查与违规行为追溯</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              审计日志 {roleCountOf('安全审计员').logCount} 条 · 高风险{' '}
+              {roleCountOf('安全审计员').highRiskCount} 条
+            </div>
           </div>
         </div>
       </div>
