@@ -383,3 +383,17 @@ export interface CatalogSearchItem {
   author: string;           // 责任者（档案目录记录）
   creationDate: string;     // 成文日期（档案形成时间）
 }
+
+// 14. 档案销毁 - 目录树年份节点（由待销毁与已销毁记录推导）
+export interface DestroyDirectoryTreeYear {
+  label: string;            // 年份显示，如 2026年
+  year: number;             // 年份数字
+  count: number;            // 该目录该年份下的记录条数
+}
+
+// 15. 档案销毁 - 目录树目录节点（由待销毁与已销毁记录推导）
+export interface DestroyDirectoryTreeNode {
+  name: string;             // 目录名，如 文书档案
+  total: number;            // 该目录下的记录总条数
+  years: DestroyDirectoryTreeYear[]; // 年份节点，年份降序
+}

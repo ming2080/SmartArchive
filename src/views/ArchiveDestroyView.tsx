@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   FolderTree,
   Folder,
@@ -19,6 +19,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { buildDestroyDirectoryTree } from '../data/destroyAnalytics';
 
 export interface PendingDestroyItem {
   id: string;
@@ -620,16 +621,12 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
     onShowMessage(`已成功为选中的 ${itemsToDestroy.length} 卷/件档案完成双人监督合规销毁`);
   };
 
-  // Directory Tree Node Structure (2024, 2025, 2026 recent years, no old years!)
-  const directoryTree = [
-    { name: '文书档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '会计档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '基建档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '设备档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '照片档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '声像档案', years: ['2026年', '2025年', '2024年'] },
-    { name: '实物档案', years: ['2026年', '2025年', '2024年'] },
-  ];
+  // Directory Tree Node Structure：目录与年份由待销毁与已销毁记录推导，不再手写
+  const directoryTree = useMemo(
+    () => buildDestroyDirectoryTree([...pendingList, ...historyList]),
+    [pendingList, historyList],
+  );
+  const destroyTotalCount = directoryTree.reduce((sum, folder) => sum + folder.total, 0);
 
   const hasActiveTreeFilter = selectedFolder !== '全部目录' || selectedYear !== '全部年份';
 
@@ -661,6 +658,7 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
             <div className="px-2 py-1 flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
               <span>成都市建设局档案馆</span>
+              <span className="ml-auto text-[11px] font-normal text-slate-400">{destroyTotalCount} 条</span>
             </div>
 
             {/* Folder List */}
@@ -697,19 +695,20 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
                         <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         <span className="truncate">{folder.name}</span>
                       </div>
+                      <span className="text-[11px] text-slate-400 shrink-0">{folder.total} 条</span>
                     </div>
 
-                    {/* Sub-years (2026年, 2025年, 2024年 - No old years!) */}
+                    {/* Sub-years：仅展示有记录的年份，年份降序 */}
                     {isExpanded && (
                       <div className="pl-6 space-y-0.5 border-l border-slate-200 dark:border-slate-700 ml-3">
                         {folder.years.map((year) => {
                           const isYearSelected =
-                            selectedFolder === folder.name && selectedYear === year;
+                            selectedFolder === folder.name && selectedYear === year.label;
 
                           return (
                             <div
-                              key={year}
-                              onClick={() => handleSelectTreeNode(folder.name, year)}
+                              key={year.label}
+                              onClick={() => handleSelectTreeNode(folder.name, year.label)}
                               className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer transition-colors text-[11px] ${
                                 isYearSelected
                                   ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 font-bold'
@@ -717,7 +716,8 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
                               }`}
                             >
                               <FileText className="w-3 h-3 text-slate-400" />
-                              <span>{year}</span>
+                              <span>{year.label}</span>
+                              <span className="ml-auto text-slate-400">{year.count} 条</span>
                             </div>
                           );
                         })}
