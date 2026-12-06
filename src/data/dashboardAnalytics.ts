@@ -5,6 +5,7 @@ import type {
   DashboardReturnReminder,
   DashboardReturnReminderWithStatus,
   DashboardTodoItem,
+  DashboardTrendAxis,
   ReturnReminderStatus,
 } from '../types/archive';
 
@@ -13,6 +14,37 @@ import type {
  * 演示基准日与顶部横幅、借阅趋势口径一致（截至 11-04）。
  */
 export const DASHBOARD_TODAY = '2026-11-04';
+
+/** 基准日短日期（MM-DD），由 DASHBOARD_TODAY 推导，不手写 */
+export const DASHBOARD_TODAY_SHORT = DASHBOARD_TODAY.slice(5);
+
+/** 借阅趋势坐标轴步长：刻度按 25 递进 */
+const TREND_AXIS_STEP = 25;
+
+/**
+ * 生成借阅趋势坐标轴：上限由趋势数据最大值向上取整到步长倍数，
+ * 刻度线取上限、三分之二、三分之一，不再手写 75 / 50 / 25。
+ */
+export function buildTrendAxis(
+  points: DashboardBorrowTrendPoint[],
+): DashboardTrendAxis {
+  const peak = points.reduce(
+    (max, item) => Math.max(max, item.borrow, item.returnItem),
+    0,
+  );
+  const axisMax = Math.max(
+    TREND_AXIS_STEP,
+    Math.ceil(peak / TREND_AXIS_STEP) * TREND_AXIS_STEP,
+  );
+  return {
+    max: axisMax,
+    guides: [
+      axisMax,
+      Math.round((axisMax * 2) / 3),
+      Math.round(axisMax / 3),
+    ],
+  };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

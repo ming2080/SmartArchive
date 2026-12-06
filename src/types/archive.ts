@@ -186,6 +186,11 @@ export interface DashboardBorrowTrendPoint {
   returnItem: number; // 当日归还量
 }
 
+export interface DashboardTrendAxis {
+  max: number;      // 坐标轴上限：由趋势数据最大值向上取整到 25 的倍数
+  guides: number[]; // 刻度线数值：上限、三分之二、三分之一
+}
+
 export interface DashboardAnnouncement {
   id: string;
   tag: string;

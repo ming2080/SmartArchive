@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Inbox,
   Layers,
@@ -24,7 +24,10 @@ import {
   buildMonthBorrowTrend,
   buildReturnReminders,
   buildTodoItems,
+  buildTrendAxis,
   buildWeekBorrowTrend,
+  DASHBOARD_TODAY,
+  DASHBOARD_TODAY_SHORT,
 } from '../data/dashboardAnalytics';
 
 interface DashboardViewProps {
@@ -115,6 +118,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const monthTrendData = buildMonthBorrowTrend();
 
   const activeTrendData = trendTab === 'week' ? weekTrendData : monthTrendData;
+
+  // 借阅统计图坐标轴：上限与刻度线由当前趋势数据推导，不再手写 75 / 50 / 25
+  const trendAxis = useMemo(() => buildTrendAxis(activeTrendData), [activeTrendData]);
+  // 趋势副标题与悬浮提示的日期标注由基准日推导
+  const trendYear = DASHBOARD_TODAY.slice(0, 4);
+  const monthStartShort = `${DASHBOARD_TODAY.slice(5, 7)}-01`;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -212,8 +221,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {trendTab === 'week'
-                    ? '全馆档案近7日（截至 11-04）每日借阅与归还对账趋势'
-                    : '全馆档案本月至今（11-01 至 11-04）每日借阅与归还对账趋势'}
+                    ? `全馆档案近7日（截至 ${DASHBOARD_TODAY_SHORT}）每日借阅与归还对账趋势`
+                    : `全馆档案本月至今（${monthStartShort} 至 ${DASHBOARD_TODAY_SHORT}）每日借阅与归还对账趋势`}
                 </p>
               </div>
 
@@ -266,13 +275,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <div className="space-y-2">
               <div className="h-56 w-full flex items-end justify-between gap-2 pt-6 pb-2 px-4 border-b border-slate-100 dark:border-slate-800 relative">
                 {/* Horizontal Guide Lines */}
-                <div className="absolute inset-x-0 top-0 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">75</div>
-                <div className="absolute inset-x-0 top-1/3 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">50</div>
-                <div className="absolute inset-x-0 top-2/3 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">25</div>
+                <div className="absolute inset-x-0 top-0 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">{trendAxis.guides[0]}</div>
+                <div className="absolute inset-x-0 top-1/3 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">{trendAxis.guides[1]}</div>
+                <div className="absolute inset-x-0 top-2/3 border-b border-dashed border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400 font-mono">{trendAxis.guides[2]}</div>
 
                 {/* Interactive Bar/Line Columns */}
                 {activeTrendData.map((d, idx) => {
-                  const maxVal = 70;
+                  const maxVal = trendAxis.max;
                   const borrowH = (d.borrow / maxVal) * 100;
                   const returnH = (d.returnItem / maxVal) * 100;
                   const isHovered = hoveredTrendIdx === idx;
@@ -286,7 +295,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       {/* Tooltip on hover */}
                       {isHovered && (
                         <div className="absolute top-1 z-20 p-2.5 rounded-lg bg-slate-900 text-white text-[11px] shadow-xl border border-slate-700 space-y-1 font-mono pointer-events-none animate-in fade-in duration-150">
-                          <div className="font-bold text-slate-300">2026-{d.date}</div>
+                          <div className="font-bold text-slate-300">{trendYear}-{d.date}</div>
                           <div className="flex items-center gap-2 text-blue-400">
                             <span>借阅:</span>
                             <strong className="text-white">{d.borrow} 件</strong>
@@ -324,7 +333,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   <span
                     key={`x-${d.date}`}
                     className={`text-center font-medium ${
-                      d.date === '11-04' ? 'text-blue-600 dark:text-blue-400 font-bold' : ''
+                      d.date === DASHBOARD_TODAY_SHORT ? 'text-blue-600 dark:text-blue-400 font-bold' : ''
                     }`}
                   >
                     {d.date}
