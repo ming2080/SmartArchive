@@ -39,9 +39,14 @@ import {
   buildBorrowMonthlyTrend,
   buildBorrowPurposeShares,
   buildBorrowStatsSummary,
+  buildNextBorrowFormDefaults,
   getBorrowStatsToday,
 } from '../data/borrowAnalytics';
 import { Pagination } from '../components/Pagination';
+
+// 申请借阅单默认值由共享借阅记录推导：单号 DAJY-20261105-011、
+// 借阅时间 2026-11-05、归还时间 2026-11-12（借阅期限 7 天），不再手写
+const NEXT_BORROW_DEFAULTS = buildNextBorrowFormDefaults(mockArchiveBorrows, 7);
 
 // Realistic Archive Item in "借阅档案" directory & catalog
 export interface ArchiveCatalogBorrowItem {
@@ -2131,7 +2136,7 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
     purpose: string;
     remark: string;
   }>({
-    borrowNo: 'DAJY-20261105-001',
+    borrowNo: NEXT_BORROW_DEFAULTS.borrowNo,
     borrower: '',
     dept: '',
     borrowType: '实体档案',
@@ -2389,7 +2394,7 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
 
     // Completely clear all input fields as requested by the user:
     setApplyBorrowForm({
-      borrowNo: 'DAJY-20261105-001', // Recent November 2026 format (replaces 20210727)
+      borrowNo: NEXT_BORROW_DEFAULTS.borrowNo,
       borrower: '',                 // Cleaned/empty!
       dept: '',                     // Cleaned/empty!
       borrowType: '实体档案',       // Radio default
@@ -2428,15 +2433,15 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
     // Generate new borrow record into dataList
     const newRecord: ArchiveBorrowRecord = {
       id: `br-${Date.now()}`,
-      borrowNo: applyBorrowForm.borrowNo || 'DAJY-20261105-001',
+      borrowNo: applyBorrowForm.borrowNo || NEXT_BORROW_DEFAULTS.borrowNo,
       archiveRefCode: borrowTargetItems[0].refCode,
       archiveTitle: borrowTargetItems[0].title + (borrowTargetItems.length > 1 ? ` 等共${borrowTargetItems.length}卷` : ''),
       borrower: applyBorrowForm.borrower,
       dept: applyBorrowForm.dept || '技术部',
       purpose: applyBorrowForm.purpose,
       borrowType: applyBorrowForm.borrowType === '实体档案' ? '纸质借阅' : '电子查阅',
-      applyTime: applyBorrowForm.borrowTime ? `${applyBorrowForm.borrowTime} 10:00:00` : '2026-11-05 10:00:00',
-      expectedReturnTime: applyBorrowForm.returnTime ? `${applyBorrowForm.returnTime} 17:00:00` : '2026-11-12 17:00:00',
+      applyTime: applyBorrowForm.borrowTime ? `${applyBorrowForm.borrowTime} 10:00:00` : `${NEXT_BORROW_DEFAULTS.borrowDate} 10:00:00`,
+      expectedReturnTime: applyBorrowForm.returnTime ? `${applyBorrowForm.returnTime} 17:00:00` : `${NEXT_BORROW_DEFAULTS.returnDate} 17:00:00`,
       status: '待审批',
       approveRemark: applyBorrowForm.remark || applyBorrowForm.purpose,
     };
@@ -2444,12 +2449,12 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
     // Also add to pendingApprovalList
     const newApprovalItem: BorrowApprovalItem = {
       id: `ba-p-${Date.now()}`,
-      borrowNo: applyBorrowForm.borrowNo || 'DAJY-20261105-001',
+      borrowNo: applyBorrowForm.borrowNo || NEXT_BORROW_DEFAULTS.borrowNo,
       applicant: applyBorrowForm.borrower,
       borrowType: applyBorrowForm.borrowType,
       dept: applyBorrowForm.dept || '技术部',
-      borrowTime: applyBorrowForm.borrowTime || '2026-11-05',
-      returnTime: applyBorrowForm.returnTime || '2026-11-12',
+      borrowTime: applyBorrowForm.borrowTime || NEXT_BORROW_DEFAULTS.borrowDate,
+      returnTime: applyBorrowForm.returnTime || NEXT_BORROW_DEFAULTS.returnDate,
       purpose: applyBorrowForm.purpose,
       remark: applyBorrowForm.remark || '---',
       ePermission: applyBorrowForm.borrowType === '电子档案' ? '浏览、下载' : '---',
@@ -4533,10 +4538,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                       />
                       <button
                         type="button"
-                        onClick={() => setApplyBorrowForm({ ...applyBorrowForm, borrowTime: '2026-11-05' })}
+                        onClick={() => setApplyBorrowForm({ ...applyBorrowForm, borrowTime: NEXT_BORROW_DEFAULTS.borrowDate })}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-blue-500 hover:text-blue-700 font-mono"
                       >
-                        今日(11-05)
+                        今日({NEXT_BORROW_DEFAULTS.borrowDate.slice(5)})
                       </button>
                     </div>
                   </div>
@@ -4555,10 +4560,10 @@ export const ArchiveBorrowView: React.FC<ArchiveBorrowViewProps> = ({
                       />
                       <button
                         type="button"
-                        onClick={() => setApplyBorrowForm({ ...applyBorrowForm, returnTime: '2026-11-12' })}
+                        onClick={() => setApplyBorrowForm({ ...applyBorrowForm, returnTime: NEXT_BORROW_DEFAULTS.returnDate })}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-blue-500 hover:text-blue-700 font-mono"
                       >
-                        7天后(11-12)
+                        7天后({NEXT_BORROW_DEFAULTS.returnDate.slice(5)})
                       </button>
                     </div>
                   </div>

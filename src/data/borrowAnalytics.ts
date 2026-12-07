@@ -24,6 +24,9 @@ import type {
  * - 门类由档号中段映射：WS 文书档案、CW 财务与会计档案、KJ 科技与基建档案、
  *   YX / ZP 声像与照片档案，未列入映射的档号段归入其他门类档案；
  * - 借阅目的构成按目的分组，取单数前 4 项。
+ * - 申请借阅单默认值：借阅时间 = 记录中最晚申请日；单号 =
+ *   DAJY-<最晚申请日>-<当日单数 + 1，三位序号>；归还时间 = 借阅时间 +
+ *   借阅期限（收藏页 30 天、借阅管理页 7 天）。
  * 注意：预计归还日期存在早于申请日期的脏数据，平均借阅周转周期无法由
  * 现有记录推导，本轮不再展示该指标，归还卡副文案改为已归还 / 逾期卷数。
  */
@@ -58,6 +61,35 @@ export function getBorrowStatsToday(records: ArchiveBorrowRecord[]): string {
     if (date > latest) latest = date;
   }
   return latest || '2026-11-04';
+}
+
+/** 下一单申请借阅单的默认值 */
+export interface BorrowFormDefaults {
+  borrowNo: string;
+  borrowDate: string;
+  returnDate: string;
+}
+
+/**
+ * 下一单申请借阅单默认值：单号、借阅时间、归还时间由共享借阅记录推导。
+ * 口径：借阅时间 = 最晚申请日（当前为 2026-11-05）；单号 =
+ * DAJY-<最晚申请日>-<当日单数 + 1，三位序号>（当前为 DAJY-20261105-011）；
+ * 归还时间 = 借阅时间 + 借阅期限天数。
+ */
+export function buildNextBorrowFormDefaults(
+  records: ArchiveBorrowRecord[],
+  loanDays: number,
+): BorrowFormDefaults {
+  const borrowDate = getBorrowStatsToday(records);
+  const sameDayCount = records.filter(
+    (item) => item.applyTime.slice(0, 10) === borrowDate,
+  ).length;
+  const seq = String(sameDayCount + 1).padStart(3, '0');
+  return {
+    borrowNo: `DAJY-${borrowDate.replace(/-/g, '')}-${seq}`,
+    borrowDate,
+    returnDate: addDays(borrowDate, loanDays),
+  };
 }
 
 /** 生成四张 KPI 卡的汇总口径 */

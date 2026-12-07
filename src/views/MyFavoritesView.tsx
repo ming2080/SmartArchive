@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Bookmark, Search, Trash2, ExternalLink, FileText, CheckSquare, Square, FileCheck, Filter, X, Landmark } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
-import { mockArchiveCatalogs } from '../data/mockData';
+import { mockArchiveBorrows, mockArchiveCatalogs } from '../data/mockData';
+import { buildNextBorrowFormDefaults } from '../data/borrowAnalytics';
 import { buildMyFavorites } from '../data/favoritesAnalytics';
 import type { MyFavoriteItem } from '../types/archive';
 
@@ -33,12 +34,18 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
   // 申请借阅模态框状态
   const [isBorrowModalOpen, setIsBorrowModalOpen] = useState(false);
   const [borrowList, setBorrowList] = useState<FavoriteItem[]>([]);
-  const [borrowNo] = useState('DAJY-20261106-001');
+  // 申请借阅单默认值由共享借阅记录推导：单号 DAJY-20261105-011、
+  // 借阅时间 2026-11-05、归还时间 2026-12-05（借阅期限 30 天），不再手写
+  const borrowFormDefaults = useMemo(
+    () => buildNextBorrowFormDefaults(mockArchiveBorrows, 30),
+    [],
+  );
+  const [borrowNo] = useState(borrowFormDefaults.borrowNo);
   const [borrowUser] = useState('周明远');
   const [borrowDept] = useState('技术研发部');
   const [borrowType, setBorrowType] = useState<'实体档案' | '电子档案'>('实体档案');
-  const [borrowDate, setBorrowDate] = useState('2026-11-06');
-  const [returnDate, setReturnDate] = useState('2026-12-06');
+  const [borrowDate, setBorrowDate] = useState(borrowFormDefaults.borrowDate);
+  const [returnDate, setReturnDate] = useState(borrowFormDefaults.returnDate);
   const [borrowPurpose, setBorrowPurpose] = useState('');
   const [borrowRemark, setBorrowRemark] = useState('');
 
