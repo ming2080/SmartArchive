@@ -409,3 +409,19 @@ export interface DestroyDirectoryTreeNode {
   total: number;            // 该目录下的记录总条数
   years: DestroyDirectoryTreeYear[]; // 年份节点，年份降序
 }
+
+// 16. 专题编研 - 左侧专题树年份节点（由专题编研记录推导）
+export interface ResearchTreeYear {
+  label: string;            // 年份显示，如 2026年
+  year: number;             // 年份数字
+  total: number;            // 该专题该年份下的记录条数
+  published: number;        // 其中已发布条数
+}
+
+// 17. 专题编研 - 左侧专题树专题节点（由专题编研记录推导）
+export interface ResearchTreeTopic {
+  name: string;             // 专题名，如 大事记
+  total: number;            // 该专题下的记录总条数
+  published: number;        // 其中已发布条数
+  years: ResearchTreeYear[]; // 年份节点，年份降序
+}

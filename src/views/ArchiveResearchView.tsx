@@ -25,6 +25,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { buildResearchTree } from '../data/researchAnalytics';
 
 export interface TopicArchiveItem {
   id: string;
@@ -749,21 +750,9 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
     onShowMessage(`已成功撤销 ${count} 项档案的发布状态，已重置为未发布`);
   };
 
-  // Left Tree Data Structure (2026, 2025, 2024 - "右侧的年份不要太早")
-  const topicTreeData = [
-    {
-      name: '大事记',
-      years: ['2026年', '2025年', '2024年'],
-    },
-    {
-      name: '重点项目',
-      years: ['2026年', '2025年', '2024年'],
-    },
-    {
-      name: '机构沿革',
-      years: ['2026年', '2025年', '2024年'],
-    },
-  ];
+  // Left Tree Data Structure：专题与年份由专题编研记录推导，节点条数与已发布数随记录联动更新
+  const topicTreeData = buildResearchTree(topicArchives);
+  const researchTotal = topicTreeData.reduce((sum, topic) => sum + topic.total, 0);
 
   const hasActiveTreeFilter = selectedTopic !== '专题列表' || selectedYear !== '全部年份';
 
@@ -802,6 +791,9 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
             >
               <Building2 className="w-3.5 h-3.5 text-blue-600" />
               <span>专题列表</span>
+              <span className="ml-auto text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                {researchTotal} 条
+              </span>
             </div>
 
             {/* Sub-Topics List matching screenshot */}
@@ -839,19 +831,22 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                         <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         <span className="truncate">{topic.name}</span>
                       </div>
+                      <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0">
+                        {topic.total} 条
+                      </span>
                     </div>
 
-                    {/* Sub-Years (2026年, 2025年, 2024年 - No old years!) */}
+                    {/* Sub-Years：年份由专题编研记录推导，无记录的年份不出现 */}
                     {isExpanded && (
                       <div className="pl-6 space-y-0.5 border-l border-slate-200 dark:border-slate-700 ml-3">
                         {topic.years.map((year) => {
                           const isYearSelected =
-                            selectedTopic === topic.name && selectedYear === year;
+                            selectedTopic === topic.name && selectedYear === year.label;
 
                           return (
                             <div
-                              key={year}
-                              onClick={() => handleSelectTreeNode(topic.name, year)}
+                              key={year.label}
+                              onClick={() => handleSelectTreeNode(topic.name, year.label)}
                               className={`flex items-center gap-1.5 px-2 py-0.5 rounded cursor-pointer transition-colors text-[11px] ${
                                 isYearSelected
                                   ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 font-bold'
@@ -859,7 +854,10 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                               }`}
                             >
                               <FileText className="w-3 h-3 text-slate-400" />
-                              <span>{year}</span>
+                              <span>{year.label}</span>
+                              <span className="ml-auto font-mono text-slate-400 dark:text-slate-500">
+                                {year.total} 条 · 已发布 {year.published}
+                              </span>
                             </div>
                           );
                         })}
