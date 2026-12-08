@@ -425,3 +425,19 @@ export interface ResearchTreeTopic {
   published: number;        // 其中已发布条数
   years: ResearchTreeYear[]; // 年份节点，年份降序
 }
+
+// 库房分类树节点
+export interface RepoTreeNode {
+  id: string;
+  repoCode: string; // 编号，如 "11"
+  name: string;     // 如 "文书档案库房"
+  fullName: string; // 如 "文书档案库房（编号11）"
+  shortName: string;// 如 "文书库房"
+  categoryLabel: string; // "文书档案"
+  manager: string;  // 库房管理员
+  remarks: string;  // 备注
+  totalRacks: number;   // 档案架数量
+  totalGrids: number;   // 总格位数量
+  totalBoxes: number;   // 总档案盒数
+  storedCount: string;  // 存放量 (如 "420,800 卷")
+}
