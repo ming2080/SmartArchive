@@ -396,6 +396,12 @@ export interface CatalogSearchItem {
   creationDate: string;     // 成文日期（档案形成时间）
 }
 
+// 13b. 条目检索 - 全宗下拉选项（首页与结果页两处下拉共用同一份）
+export interface CatalogFondsOption {
+  value: string;            // 下拉值（全宗名称）
+  label: string;            // 下拉显示（含全宗号，如 成都市交通运输局全宗 (F012)）
+}
+
 // 14. 档案销毁 - 目录树年份节点（由待销毁与已销毁记录推导）
 export interface DestroyDirectoryTreeYear {
   label: string;            // 年份显示，如 2026年

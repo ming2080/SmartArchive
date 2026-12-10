@@ -1,4 +1,8 @@
-import type { ArchiveCatalogRecord, CatalogSearchItem } from '../types/archive';
+import type {
+  ArchiveCatalogRecord,
+  CatalogFondsOption,
+  CatalogSearchItem,
+} from '../types/archive';
 import { categoryOf } from './borrowAnalytics';
 
 /**
@@ -18,6 +22,11 @@ import { categoryOf } from './borrowAnalytics';
  * - 层级：目录记录未含文件 / 案卷层级信息，本页不再按文件 / 案卷层级
  *   筛选，二级层级筛选签移除；
  * - 条目 id 沿用目录记录 id（cat-xxx），选中与收藏状态按该 id 关联。
+ * - 全宗下拉：首页与结果页两处下拉共用 CATALOG_FONDS_OPTIONS（此前两处
+ *   各写一份，且结果页只列 3 个全宗、首页列 6 个，现统一为同一份 6 个）；
+ * - 最近检索历史：初始 5 条由共享档案目录推导——取与检索结果集同一排序
+ *   的前 5 条记录，各取前 2 个关键词以逗号拼接（如 智能交通,竣工验收），
+ *   不再手写；用户执行新检索后仍按原有逻辑滚动更新（最多 5 条）。
  */
 
 /** 门类筛选签：与借阅统计同一映射的 5 个门类 */
@@ -28,6 +37,30 @@ export const CATALOG_CATEGORIES: string[] = [
   '声像与照片档案',
   '其他门类档案',
 ];
+
+/** 全宗下拉选项：首页与结果页两处下拉共用同一份 */
+export const CATALOG_FONDS_OPTIONS: CatalogFondsOption[] = [
+  { value: '成都市住房和城乡建设局全宗', label: '成都市住房和城乡建设局全宗' },
+  { value: '成都市交通运输局全宗', label: '成都市交通运输局全宗 (F012)' },
+  { value: '成都市国资委全宗', label: '成都市国资委全宗 (F008)' },
+  { value: '成都市行政审批局全宗', label: '成都市行政审批局全宗 (F003)' },
+  { value: '成都市发改委全宗', label: '成都市发改委全宗 (F004)' },
+  { value: '成都市大数据政务局全宗', label: '成都市大数据政务局全宗 (F002)' },
+];
+
+/** 生成最近检索历史初始值：与检索结果集同一排序的前 5 条记录，各取前 2 个关键词拼接 */
+export function buildInitialSearchHistory(
+  catalogs: ArchiveCatalogRecord[],
+): string[] {
+  return [...catalogs]
+    .sort(
+      (a, b) =>
+        b.creationTime.localeCompare(a.creationTime) ||
+        b.archiveRefCode.localeCompare(a.archiveRefCode),
+    )
+    .slice(0, 5)
+    .map((item) => item.keywords.slice(0, 2).join(','));
+}
 
 /** 生成条目检索数据集：共享档案目录全部记录，按形成时间倒序、档号倒序 */
 export function buildCatalogSearchDataset(

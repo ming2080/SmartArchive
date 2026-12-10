@@ -18,7 +18,9 @@ import { Pagination } from '../components/Pagination';
 import { mockArchiveCatalogs } from '../data/mockData';
 import {
   CATALOG_CATEGORIES,
+  CATALOG_FONDS_OPTIONS,
   buildCatalogSearchDataset,
+  buildInitialSearchHistory,
 } from '../data/catalogAnalytics';
 import type { CatalogSearchItem } from '../types/archive';
 
@@ -39,7 +41,7 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
   const [viewState, setViewState] = useState<'search_page' | 'result_page'>('search_page');
 
   // Search input state (authentic municipal entity fonds)
-  const [companyFonds, setCompanyFonds] = useState('成都市住房和城乡建设局全宗');
+  const [companyFonds, setCompanyFonds] = useState(CATALOG_FONDS_OPTIONS[0].value);
   const [searchKeywords, setSearchKeywords] = useState('就业,WS,2026');
 
   // 检索结果数据集由共享档案目录推导
@@ -58,14 +60,10 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
 
-  // Search History
-  const [searchHistory, setSearchHistory] = useState<string[]>([
-    '就业,WS,2026',
-    '智能交通,验收',
-    '国资决算,2026',
-    '工程图纸,水厂',
-    '环境监测,PM2.5',
-  ]);
+  // Search History：初始 5 条由共享档案目录关键词推导
+  const [searchHistory, setSearchHistory] = useState<string[]>(() =>
+    buildInitialSearchHistory(mockArchiveCatalogs),
+  );
 
   // Handle execute search
   const handleExecuteSearch = (queryOverride?: string) => {
@@ -275,12 +273,11 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
                   onChange={(e) => setCompanyFonds(e.target.value)}
                   className="w-full bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-hidden py-2 px-3 cursor-pointer"
                 >
-                  <option value="成都市住房和城乡建设局全宗">成都市住房和城乡建设局全宗</option>
-                  <option value="成都市交通运输局全宗">成都市交通运输局全宗 (F012)</option>
-                  <option value="成都市国资委全宗">成都市国资委全宗 (F008)</option>
-                  <option value="成都市行政审批局全宗">成都市行政审批局全宗 (F003)</option>
-                  <option value="成都市发改委全宗">成都市发改委全宗 (F004)</option>
-                  <option value="成都市大数据政务局全宗">成都市大数据政务局全宗 (F002)</option>
+                  {CATALOG_FONDS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -350,9 +347,11 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
                     onChange={(e) => setCompanyFonds(e.target.value)}
                     className="text-xs font-semibold text-slate-800 dark:text-slate-200 bg-transparent py-1.5 px-3 border-r border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
                   >
-                    <option value="成都市住房和城乡建设局全宗">成都市住房和城乡建设局全宗</option>
-                    <option value="成都市交通运输局全宗">成都市交通运输局全宗 (F012)</option>
-                    <option value="成都市国资委全宗">成都市国资委全宗 (F008)</option>
+                    {CATALOG_FONDS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
 
                   <input
