@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Search,
   ShieldCheck,
@@ -24,6 +24,19 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { ModalDetail } from '../components/ModalDetail';
+import {
+  FOUR_TESTING_ARCHIVE_TYPES,
+  FOUR_TESTING_CREATORS,
+  FOUR_TESTING_DEFAULT_RULES_COUNT,
+  FOUR_TESTING_INSPECTORS,
+  FOUR_TESTING_SCHEMES,
+  FOUR_TESTING_SCHEME_NAMES,
+  FOUR_TESTING_SCHEME_TYPES,
+  FOUR_TESTING_VAULTS,
+  buildArchiveTypeRecordCounts,
+  buildTestingItemSummary,
+  resolveTestingRulesCount,
+} from '../data/fourTestingAnalytics';
 
 interface FourTestingViewProps {
   onSelectRecord?: (record: any) => void;
@@ -63,34 +76,11 @@ export interface TestingSchemeItem {
 
 // Generator 1: 100 检测记录 (Pages 1-5: 近3个月 2026-11-05 ~ 2026-11-02 降序; Pages 6-10: 前3个月 2026-11-02 ~ 2026-11-01 降序)
 const generate100TestingRecords = (): TestingRecordItem[] => {
-  const archiveTypes = [
-    '文书档案（文件）',
-    '文书档案（盒/案卷）',
-    '工程档案',
-    '照片档案',
-    '声像档案',
-    '实物档案',
-    '会计档案',
-  ];
-  const vaults = [
-    '成都市住建局机关档案库',
-    '重点工程竣工档案库',
-    '成都市文书案卷档案库',
-    '市住建局照片图音档案库',
-    '声像多媒体数字库房',
-    '电子会计凭证专用档案库',
-    '荣誉实物特藏档案库'
-  ];
-  const inspectors = ['管理员', '李审核', '张工程师', '系统自动检测', '王音像', '赵档案'];
-  const schemes = [
-    '文书归档检测方案',
-    '工程竣工图纸四性强检',
-    '文书案卷四性合规检测',
-    '高清照片档案EXIF检测',
-    '声像多媒体编码检测',
-    '电子会计凭证验签检测',
-    '党政机关公文格式与电子签章检测'
-  ];
+  // 选项清单统一见 src/data/fourTestingAnalytics.ts，不再各手写一份
+  const archiveTypes = FOUR_TESTING_ARCHIVE_TYPES;
+  const vaults = FOUR_TESTING_VAULTS;
+  const inspectors = FOUR_TESTING_INSPECTORS;
+  const schemes = FOUR_TESTING_SCHEMES;
 
   const items: TestingRecordItem[] = [];
 
@@ -140,7 +130,7 @@ const generate100TestingRecords = (): TestingRecordItem[] => {
       year,
       fileCount: 10 + ((i * 3) % 150),
       schemeName: scheme,
-      itemSummary: `共检测${8 + (i % 9)}项`,
+      itemSummary: buildTestingItemSummary(8 + (i % 9)),
       inspector,
       status,
       authenticity: status === '未通过' ? '未通过 (签章签名解验异常)' : '通过 (国密SM2/SM3算法验签合格)',
@@ -157,31 +147,11 @@ const initialTestingRecords: TestingRecordItem[] = generate100TestingRecords();
 
 // Generator 2: 100 检测方案 (Pages 1-5: 近3个月 2026-11-05 ~ 2026-11-02 降序; Pages 6-10: 前3个月 2026-11-02 ~ 2026-11-01 降序)
 const generate100TestingSchemes = (): TestingSchemeItem[] => {
-  const archiveTypes = [
-    '文书档案（文件）',
-    '文书档案（盒/案卷）',
-    '工程档案',
-    '照片档案',
-    '声像档案',
-    '实物档案',
-    '会计档案',
-  ];
-  const schemeNames = [
-    '文书档案提交检测',
-    '文书档案归档检测',
-    '文书案卷组卷四性强检方案',
-    '重点建设工程竣工图纸强检方案',
-    '高清照片档案EXIF与分辨率校验',
-    '多媒体音视频通用编码规范检测',
-    '实物荣誉档案三维数字清册检测',
-    '电子会计凭证国密哈希完整性校验',
-    '党政机关公文格式与电子签章检测',
-    '地下管线3D三维矢量数据检测',
-    '企业财税电子发票真实性实时复测',
-    '历史珍贵黑白照片数字修复检测'
-  ];
-  const schemeTypes = ['通用方案', '全宗专用方案', '专项检测方案'];
-  const creators = ['系统管理员', '李审核', '张工程师', '管理员', '王音像', '赵档案'];
+  // 选项清单统一见 src/data/fourTestingAnalytics.ts，不再各手写一份
+  const archiveTypes = FOUR_TESTING_ARCHIVE_TYPES;
+  const schemeNames = FOUR_TESTING_SCHEME_NAMES;
+  const schemeTypes = FOUR_TESTING_SCHEME_TYPES;
+  const creators = FOUR_TESTING_CREATORS;
 
   const items: TestingSchemeItem[] = [];
 
@@ -219,7 +189,7 @@ const generate100TestingSchemes = (): TestingSchemeItem[] => {
       archiveType: archType,
       schemeName: i > 12 ? `${baseName} (V${(i % 5) + 1}.0)` : baseName,
       schemeType,
-      itemSummary: `共检测${rulesCount}项`,
+      itemSummary: buildTestingItemSummary(rulesCount),
       updatedDate,
       rulesCount,
       creator,
@@ -393,16 +363,13 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
 
   const PAGE_SIZE = 10;
 
-  // Archive Types List for Left Sidebar
-  const archiveTypes = [
-    '文书档案（文件）',
-    '文书档案（盒/案卷）',
-    '工程档案',
-    '照片档案',
-    '声像档案',
-    '实物档案',
-    '会计档案',
-  ];
+  // Archive Types List for Left Sidebar：与两处生成器共用同一份清单，
+  // 每类条数徽标由检测记录推导，随新增/删除联动
+  const archiveTypes = FOUR_TESTING_ARCHIVE_TYPES;
+  const archiveTypeRecordCounts = useMemo(
+    () => buildArchiveTypeRecordCounts(recordsList),
+    [recordsList],
+  );
 
   // Handle Left Type Click
   const handleSelectArchiveType = (type: string) => {
@@ -503,6 +470,7 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
 
   // Save New Test Execution
   const handleSaveNewTest = () => {
+    // 检测项数由所选检测方案的规则数推导，方案列表中查不到时回落 12 项
     const newRecord: TestingRecordItem = {
       id: `tr-${Date.now()}`,
       archiveType: newTestType,
@@ -511,7 +479,9 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
       year: 2026,
       fileCount: 38,
       schemeName: newTestScheme,
-      itemSummary: '共检测12项',
+      itemSummary: buildTestingItemSummary(
+        resolveTestingRulesCount(schemesList, newTestScheme),
+      ),
       inspector: '管理员',
       status: '通过',
       authenticity: '通过 (国密SM2签章合规)',
@@ -532,9 +502,9 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
       archiveType: selectedArchiveType !== '全部类型' ? selectedArchiveType : '文书档案（文件）',
       schemeName: title,
       schemeType: '通用方案',
-      itemSummary: '共检测12项',
+      itemSummary: buildTestingItemSummary(FOUR_TESTING_DEFAULT_RULES_COUNT),
       updatedDate: '2026-11-05',
-      rulesCount: 12,
+      rulesCount: FOUR_TESTING_DEFAULT_RULES_COUNT,
       creator: '管理员',
     };
     setSchemesList([newScheme, ...schemesList]);
@@ -603,6 +573,15 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
                     <FileText className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-slate-400'}`} />
                     <span className="truncate">{type}</span>
                   </div>
+                  <span
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                      isSelected
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {archiveTypeRecordCounts[type] ?? 0}
+                  </span>
                 </button>
               );
             })}
@@ -1055,9 +1034,11 @@ export const FourTestingView: React.FC<FourTestingViewProps> = ({
                     onChange={(e) => setNewTestScheme(e.target.value)}
                     className="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium cursor-pointer"
                   >
-                    <option value="文书归档检测方案">文书归档检测方案</option>
-                    <option value="工程竣工图纸四性强检">工程竣工图纸四性强检</option>
-                    <option value="电子会计凭证验签检测">电子会计凭证验签检测</option>
+                    {FOUR_TESTING_SCHEMES.map((scheme) => (
+                      <option key={scheme} value={scheme}>
+                        {scheme}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
