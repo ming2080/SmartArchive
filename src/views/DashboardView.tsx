@@ -21,6 +21,7 @@ import { NavigationModule } from '../types/archive';
 import {
   buildAnnouncements,
   buildCategoryShares,
+  buildDashboardKpis,
   buildMonthBorrowTrend,
   buildReturnReminders,
   buildTodoItems,
@@ -42,57 +43,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   // Interactive hover point on trend chart
   const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(6);
 
-  // 1. KPI Data with recent November 2026 context
-  const kpiData = [
-    {
-      title: '本月文件收集',
-      count: '1,842',
-      unit: '件',
-      change: '+12.4% 较上月',
-      desc: '涉及OA、ERP等7大业务系统',
-      icon: Inbox,
-      color: 'from-blue-500 to-indigo-600',
-      textColor: 'text-blue-600 dark:text-blue-400',
-      bgColor: 'bg-blue-50 dark:bg-blue-950/60',
-      borderColor: 'border-blue-200 dark:border-blue-900/60',
-    },
-    {
-      title: '本月收集整编',
-      count: '1,620',
-      unit: '卷',
-      change: '+8.1% 较上月',
-      desc: '元数据完备率 99.8%',
-      icon: Layers,
-      color: 'from-cyan-500 to-blue-600',
-      textColor: 'text-cyan-600 dark:text-cyan-400',
-      bgColor: 'bg-cyan-50 dark:bg-cyan-950/60',
-      borderColor: 'border-cyan-200 dark:border-cyan-900/60',
-    },
-    {
-      title: '本月档案入库',
-      count: '1,510',
-      unit: '卷',
-      change: '+15.2% 较上月',
-      desc: '智慧馆库RFID自动定位排架',
-      icon: Archive,
-      color: 'from-emerald-500 to-teal-600',
-      textColor: 'text-emerald-600 dark:text-emerald-400',
-      bgColor: 'bg-emerald-50 dark:bg-emerald-950/60',
-      borderColor: 'border-emerald-200 dark:border-emerald-900/60',
-    },
-    {
-      title: '本月销毁档案',
-      count: '240',
-      unit: '卷',
-      change: '-5.0% 较上月',
-      desc: '合规出库双人擦除完结',
-      icon: Trash2,
-      color: 'from-amber-500 to-orange-600',
-      textColor: 'text-amber-600 dark:text-amber-400',
-      bgColor: 'bg-amber-50 dark:bg-amber-950/60',
-      borderColor: 'border-amber-200 dark:border-amber-900/60',
-    },
-  ];
+  // 1. KPI 数据：数量千分位与涨跌幅标签由数据模块原始数值推导，图标按 key 映射
+  const kpiIcons = {
+    collect: Inbox,
+    organize: Layers,
+    inbound: Archive,
+    destroy: Trash2,
+  } as const;
+  const kpiData = buildDashboardKpis().map((kpi) => ({
+    ...kpi,
+    icon: kpiIcons[kpi.key],
+  }));
 
   // 2. 待办事项：短日期由待办时间推导
   const todoItems = buildTodoItems();

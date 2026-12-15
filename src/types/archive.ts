@@ -199,6 +199,21 @@ export interface DashboardAnnouncement {
   isNew: boolean; // 由发布日期相对基准日推导，不手写
 }
 
+export type DashboardKpiKey = 'collect' | 'organize' | 'inbound' | 'destroy';
+
+export interface DashboardKpiItem {
+  key: DashboardKpiKey;
+  title: string;
+  count: string;       // 千分位展示串，由原始数量推导，如 1,842
+  unit: string;
+  change: string;      // 如 +12.4% 较上月，由原始涨跌幅推导
+  desc: string;
+  color: string;
+  textColor: string;
+  bgColor: string;
+  borderColor: string;
+}
+
 export interface DashboardTodoItem {
   id: string;
   type: 'borrow' | 'appraisal';

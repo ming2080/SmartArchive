@@ -2,6 +2,7 @@ import type {
   DashboardAnnouncement,
   DashboardBorrowTrendPoint,
   DashboardCategoryShare,
+  DashboardKpiItem,
   DashboardReturnReminder,
   DashboardReturnReminderWithStatus,
   DashboardTodoItem,
@@ -188,5 +189,82 @@ export function buildTodoItems(): DashboardTodoItem[] {
   return todoItemSources.map((item) => ({
     ...item,
     shortDate: item.time.slice(5, 10),
+  }));
+}
+
+/** 工作台 KPI 原始记录：数量与涨跌幅存数值，展示串由构建函数推导 */
+interface DashboardKpiSource {
+  key: DashboardKpiItem['key'];
+  title: string;
+  countValue: number;
+  unit: string;
+  changeRate: number; // 较上月涨跌幅（%），如 12.4 / -5
+  desc: string;
+  color: string;
+  textColor: string;
+  bgColor: string;
+  borderColor: string;
+}
+
+/** 本月文件收集涉及的业务系统：说明中的系统数由清单长度推导 */
+const collectSourceSystems = ['OA', 'ERP', '财务', '人事', '项目', '合同', '资产'];
+
+const dashboardKpiSources: DashboardKpiSource[] = [
+  {
+    key: 'collect',
+    title: '本月文件收集',
+    countValue: 1842,
+    unit: '件',
+    changeRate: 12.4,
+    desc: `涉及${collectSourceSystems[0]}、${collectSourceSystems[1]}等${collectSourceSystems.length}大业务系统`,
+    color: 'from-blue-500 to-indigo-600',
+    textColor: 'text-blue-600 dark:text-blue-400',
+    bgColor: 'bg-blue-50 dark:bg-blue-950/60',
+    borderColor: 'border-blue-200 dark:border-blue-900/60',
+  },
+  {
+    key: 'organize',
+    title: '本月收集整编',
+    countValue: 1620,
+    unit: '卷',
+    changeRate: 8.1,
+    desc: '元数据完备率 99.8%',
+    color: 'from-cyan-500 to-blue-600',
+    textColor: 'text-cyan-600 dark:text-cyan-400',
+    bgColor: 'bg-cyan-50 dark:bg-cyan-950/60',
+    borderColor: 'border-cyan-200 dark:border-cyan-900/60',
+  },
+  {
+    key: 'inbound',
+    title: '本月档案入库',
+    countValue: 1510,
+    unit: '卷',
+    changeRate: 15.2,
+    desc: '智慧馆库RFID自动定位排架',
+    color: 'from-emerald-500 to-teal-600',
+    textColor: 'text-emerald-600 dark:text-emerald-400',
+    bgColor: 'bg-emerald-50 dark:bg-emerald-950/60',
+    borderColor: 'border-emerald-200 dark:border-emerald-900/60',
+  },
+  {
+    key: 'destroy',
+    title: '本月销毁档案',
+    countValue: 240,
+    unit: '卷',
+    changeRate: -5,
+    desc: '合规出库双人擦除完结',
+    color: 'from-amber-500 to-orange-600',
+    textColor: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-amber-50 dark:bg-amber-950/60',
+    borderColor: 'border-amber-200 dark:border-amber-900/60',
+  },
+];
+
+/** 生成工作台 KPI：数量千分位与涨跌幅标签（含正负号、1 位小数）由原始数值推导 */
+export function buildDashboardKpis(): DashboardKpiItem[] {
+  return dashboardKpiSources.map(({ countValue, changeRate, ...rest }) => ({
+    ...rest,
+    count: countValue.toLocaleString('en-US'),
+    change: `${changeRate >= 0 ? '+' : ''}${changeRate.toFixed(1)}% 较上月`,
   }));
 }
