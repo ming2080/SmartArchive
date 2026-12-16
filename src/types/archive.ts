@@ -462,3 +462,13 @@ export interface RepoTreeNode {
   totalBoxes: number;   // 总档案盒数
   storedCount: string;  // 存放量 (如 "420,800 卷")
 }
+
+// 18. 登录页 - 平台品牌与预置账号配置（登录页数据驱动）
+export interface LoginConfig {
+  platformName: string;     // 平台名称，如 档案智能管理平台
+  platformSubtitle: string; // 平台副标题
+  securityNote: string;     // 页脚安全提示
+  defaultUsername: string;  // 预填且唯一允许登录的账号
+  defaultPassword: string;  // 预填且唯一允许登录的密码
+  authDelayMs: number;      // 模拟鉴权等待毫秒数
+}

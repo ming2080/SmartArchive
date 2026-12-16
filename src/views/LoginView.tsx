@@ -1,33 +1,25 @@
 import React, { useState } from 'react';
 import { Archive, Lock, User, Eye, EyeOff, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import bgImage from '../assets/images/archive_login_bg_1794019923002.jpg';
+import { LOGIN_CONFIG, validateLogin } from '../data/loginConfig';
 
 interface LoginViewProps {
   onLoginSuccess: () => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
-  const [username, setUsername] = useState('adimin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState(LOGIN_CONFIG.defaultUsername);
+  const [password, setPassword] = useState(LOGIN_CONFIG.defaultPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUsername = username.trim();
-    if (!cleanUsername) {
-      setErrorMsg('请输入登录账号');
-      return;
-    }
-    if (!password.trim()) {
-      setErrorMsg('请输入登录密码');
-      return;
-    }
-
-    // 严格限制账号和密码：账号只能为 adimin，密码只能为 admin123
-    if (cleanUsername !== 'adimin' || password !== 'admin123') {
-      setErrorMsg('账号或密码错误，仅允许账号 adimin 与密码 admin123 登录');
+    // 校验口径由数据模块统一维护：判空与预置账号口令比对
+    const validationError = validateLogin(username, password);
+    if (validationError) {
+      setErrorMsg(validationError);
       return;
     }
 
@@ -38,7 +30,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
     setTimeout(() => {
       setIsLoading(false);
       onLoginSuccess();
-    }, 600);
+    }, LOGIN_CONFIG.authDelayMs);
   };
 
   return (
@@ -63,10 +55,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                档案智能管理平台
+                {LOGIN_CONFIG.platformName}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                数字档案馆安全访问与全宗管控中枢
+                {LOGIN_CONFIG.platformSubtitle}
               </p>
             </div>
           </div>
@@ -156,7 +148,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           {/* Footer Security Note */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 font-mono">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>三员独立安全审计系统保护中</span>
+            <span>{LOGIN_CONFIG.securityNote}</span>
           </div>
 
         </div>
