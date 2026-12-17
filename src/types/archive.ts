@@ -472,3 +472,32 @@ export interface LoginConfig {
   defaultPassword: string;  // 预填且唯一允许登录的密码
   authDelayMs: number;      // 模拟鉴权等待毫秒数
 }
+
+// 19. 全文检索 - 正文命中记录与筛选选项（全文检索页数据驱动）
+export interface FullTextRecord {
+  id: string;
+  archiveRefCode: string;
+  fondsCode: string;
+  fondsName: string;
+  title: string;
+  archiveType: string;
+  author: string;
+  year: number;
+  writtenDate: string;
+  archivedDate: string;
+  retentionPeriod: string;
+  securityLevel: string;
+  pageCount: number;
+  hitSnippet: string;
+  hitPage: number;
+  totalHits: number;
+  fileFormat: string;
+  hasPermission: boolean;
+}
+
+export interface FullTextFilterOptions {
+  fondsNames: string[];       // 全宗下拉：数据集全部全宗，首现顺序
+  archiveTypes: string[];     // 档案类型下拉：首现顺序
+  retentionPeriods: string[]; // 保管期限下拉：永久 / 30年 / 10年
+  securityLevels: string[];   // 密级下拉：公开 / 内部 / 秘密 / 机密
+}

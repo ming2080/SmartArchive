@@ -26,32 +26,15 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { buildFullTextFilterOptions } from '../data/fullTextAnalytics';
+import type { FullTextRecord } from '../types/archive';
+
+export type { FullTextRecord };
 
 interface FullTextCatalogViewProps {
   onSelectRecord: (record: any) => void;
   onApplyBorrow: (record: any) => void;
   onShowMessage: (msg: string) => void;
-}
-
-export interface FullTextRecord {
-  id: string;
-  archiveRefCode: string;
-  fondsCode: string;
-  fondsName: string;
-  title: string;
-  archiveType: string;
-  author: string;
-  year: number;
-  writtenDate: string;
-  archivedDate: string;
-  retentionPeriod: string;
-  securityLevel: string;
-  pageCount: number;
-  hitSnippet: string;
-  hitPage: number;
-  totalHits: number;
-  fileFormat: string;
-  hasPermission: boolean;
 }
 
 const mockFullTextDataset: FullTextRecord[] = [
@@ -297,12 +280,15 @@ const mockFullTextDataset: FullTextRecord[] = [
   },
 ];
 
+// 全宗 / 类型 / 期限 / 密级选项由数据集推导，首页与结果页共用同一份
+const filterOptions = buildFullTextFilterOptions(mockFullTextDataset);
+
 export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
   onSelectRecord,
   onApplyBorrow,
   onShowMessage,
 }) => {
-  const [fondsSelect, setFondsSelect] = useState('成都市住房和城乡建设局全宗');
+  const [fondsSelect, setFondsSelect] = useState(filterOptions.fondsNames[0]);
   const [searchQuery, setSearchQuery] = useState('企业文件材料');
   const [hasSearched, setHasSearched] = useState(true);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -522,12 +508,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                 onChange={(e) => setFondsSelect(e.target.value)}
                 className="w-full sm:w-56 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 px-3 py-3 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
               >
-                <option value="成都市住房和城乡建设局全宗">成都市住房和城乡建设局全宗</option>
-                <option value="成都市人力资源和社会保障局全宗">成都市人力资源和社会保障局全宗</option>
-                <option value="成都市发展和改革委员会全宗">成都市发展和改革委员会全宗</option>
-                <option value="成都市财政局全宗">成都市财政局全宗</option>
-                <option value="成都市交通运输局全宗">成都市交通运输局全宗</option>
-                <option value="成都市规划和自然资源局全宗">成都市规划和自然资源局全宗</option>
+                {filterOptions.fondsNames.map((fondsName) => (
+                  <option key={fondsName} value={fondsName}>
+                    {fondsName}
+                  </option>
+                ))}
               </select>
 
               <input
@@ -575,10 +560,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部类型</option>
-                    <option value="文书档案">文书档案</option>
-                    <option value="工程档案">工程档案</option>
-                    <option value="科技档案">科技档案</option>
-                    <option value="会计档案">会计档案</option>
+                    {filterOptions.archiveTypes.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -590,9 +576,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部期限</option>
-                    <option value="永久">永久</option>
-                    <option value="30年">30年</option>
-                    <option value="10年">10年</option>
+                    {filterOptions.retentionPeriods.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -604,10 +592,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部密级</option>
-                    <option value="公开">公开</option>
-                    <option value="内部">内部</option>
-                    <option value="秘密">秘密</option>
-                    <option value="机密">机密</option>
+                    {filterOptions.securityLevels.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -630,12 +619,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                   onChange={(e) => setFondsSelect(e.target.value)}
                   className="w-full sm:w-56 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 px-3 py-2 border-b sm:border-b-0 sm:border-r border-slate-200 dark:border-slate-700 focus:outline-hidden cursor-pointer"
                 >
-                  <option value="成都市住房和城乡建设局全宗">成都市住房和城乡建设局全宗</option>
-                  <option value="成都市人力资源和社会保障局全宗">成都市人力资源和社会保障局全宗</option>
-                  <option value="成都市发展和改革委员会全宗">成都市发展和改革委员会全宗</option>
-                  <option value="成都市财政局全宗">成都市财政局全宗</option>
-                  <option value="成都市交通运输局全宗">成都市交通运输局全宗</option>
-                  <option value="成都市规划和自然资源局全宗">成都市规划和自然资源局全宗</option>
+                  {filterOptions.fondsNames.map((fondsName) => (
+                    <option key={fondsName} value={fondsName}>
+                      {fondsName}
+                    </option>
+                  ))}
                 </select>
 
                 <input
@@ -677,10 +665,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部类型</option>
-                    <option value="文书档案">文书档案</option>
-                    <option value="工程档案">工程档案</option>
-                    <option value="科技档案">科技档案</option>
-                    <option value="会计档案">会计档案</option>
+                    {filterOptions.archiveTypes.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -692,9 +681,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部期限</option>
-                    <option value="永久">永久</option>
-                    <option value="30年">30年</option>
-                    <option value="10年">10年</option>
+                    {filterOptions.retentionPeriods.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -706,10 +697,11 @@ export const FullTextCatalogView: React.FC<FullTextCatalogViewProps> = ({
                     className="w-full text-xs p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
                   >
                     <option value="全部">全部密级</option>
-                    <option value="公开">公开</option>
-                    <option value="内部">内部</option>
-                    <option value="秘密">秘密</option>
-                    <option value="机密">机密</option>
+                    {filterOptions.securityLevels.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
