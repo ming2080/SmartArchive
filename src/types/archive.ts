@@ -519,3 +519,85 @@ export interface FullTextFilterOptions {
   retentionPeriods: string[]; // 保管期限下拉：永久 / 30年 / 10年
   securityLevels: string[];   // 密级下拉：公开 / 内部 / 秘密 / 机密
 }
+
+// 20. 档案收集 - 文件 / 案卷列表与筛选汇总（档案收集页数据驱动）
+export interface InflowFileItem {
+  id: string;
+  status: '收集中' | '待提交' | '已提交' | '已审查';
+  source: 'OA归档文件' | '电子文件登记' | '接口采集' | '离线EEP包';
+  title: string;
+  fondsNo: string;
+  year: number;
+  refCode: string;
+  docNo: string;
+  author: string;
+  writtenDate: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  retention: '永久' | '30年' | '10年';
+  unit: string;
+  archivedDate: string;
+  folderName: string;
+  className: string;
+}
+
+export interface InflowVolumeItem {
+  id: string;
+  status: '收集中' | '组卷完成' | '已提交';
+  source: 'OA归档文件' | '电子文件登记' | '工程审批系统' | '接口采集';
+  title: string;
+  fondsNo: string;
+  year: number;
+  volumeNo: string;
+  itemIndex: number;
+  refCode: string;
+  dateRange: string;
+  pageCount: number;
+  fileCount: number;
+  orgUnit: string;
+  prepDate: string;
+  author: string;
+  writtenDate: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  retention: '永久' | '30年' | '10年';
+  unit: string;
+  archivedDate: string;
+  folderName: string;
+  className: string;
+}
+
+/** 目录树年份节点：由文件与案卷两份清单共同推导 */
+export interface InflowTreeYear {
+  label: string; // 如 2026年
+  count: number; // 该目录该年份下文件 + 案卷条数
+}
+
+/** 目录树目录节点 */
+export interface InflowTreeNode {
+  name: string;
+  total: number; // 该目录下文件 + 案卷总条数
+  years: InflowTreeYear[]; // 年份降序
+}
+
+/** 分类表选项：label 含括注（与原分类表一致），count 为两清单合计条数 */
+export interface InflowCategoryOption {
+  label: string;
+  count: number;
+}
+
+/** 状态 / 来源筛选选项：文件与案卷两页签各一份，只列实际出现的取值 */
+export interface InflowFilterOptions {
+  fileStatuses: string[];
+  volumeStatuses: string[];
+  fileSources: string[];
+  volumeSources: string[];
+}
+
+/** 筛选后汇总：随目录 / 分类 / 状态 / 来源 / 搜索联动 */
+export interface InflowSummary {
+  fileCount: number;
+  volumeCount: number;
+  collectingCount: number; // 收集中（文件 + 案卷）
+  awaitingCount: number;   // 待提交（文件）+ 组卷完成（案卷）
+  submittedCount: number;  // 已提交（文件 + 案卷）
+  reviewedCount: number;   // 已审查（文件）
+}
