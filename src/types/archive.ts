@@ -397,6 +397,24 @@ export interface PersonalTask {
   status: string;           // 当前进度
 }
 
+/** 当前登录用户资料（顶栏与我的账户页共用同一份） */
+export interface AccountProfile {
+  name: string;             // 姓名
+  role: string;             // 角色
+  roleGroup: string;        // 角色所属组
+  employeeNo: string;       // 工号
+  department: string;       // 所属部门
+  certificate: string;      // 证书说明
+  zeroViolationDays: number; // 安全保密零违规天数
+}
+
+/** 我的待办筛选汇总（随筛选条件联动） */
+export interface PersonalTaskSummary {
+  total: number;            // 筛选后任务总数
+  actionable: number;       // 其中待我审核 / 处理中数
+  completed: number;        // 其中已完成数
+}
+
 // 13. 条目检索 - 检索结果条目（Catalog Search）
 export interface CatalogSearchItem {
   id: string;

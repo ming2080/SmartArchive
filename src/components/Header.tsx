@@ -1,5 +1,6 @@
 import React from 'react';
 import { Archive, Bell, Moon, Sun, Search, Building2, UserCheck, ShieldCheck } from 'lucide-react';
+import { accountAvatarChar, currentAccountProfile } from '../data/accountProfile';
 
 interface HeaderProps {
   currentFonds: string;
@@ -114,11 +115,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-3 pl-2 border-l border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-slate-800 dark:bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-xs">
-              张
+              {accountAvatarChar(currentAccountProfile)}
             </div>
             <div className="hidden xl:flex flex-col text-xs">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">张建国</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">安全保密员</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">{currentAccountProfile.name}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">{currentAccountProfile.role}</span>
             </div>
           </div>
 

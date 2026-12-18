@@ -3,6 +3,7 @@ import type {
   ArchiveBorrowRecord,
   ArchiveCatalogRecord,
   PersonalTask,
+  PersonalTaskSummary,
 } from '../types/archive';
 
 /**
@@ -158,4 +159,46 @@ export function countApprovedBorrows(records: ArchiveBorrowRecord[]): number {
       item.status === '已归还' ||
       item.status === '已逾期',
   ).length;
+}
+
+/** 筛选下拉选项：由任务数据去重推导，首项为全部 */
+function buildFilterOptions(values: string[], allLabel: string): string[] {
+  return [allLabel, ...Array.from(new Set(values))];
+}
+
+/** 事项类型筛选选项（全部类型 + 数据中出现的类型） */
+export function buildTaskTypeOptions(tasks: PersonalTask[]): string[] {
+  return buildFilterOptions(tasks.map((item) => item.taskType), '全部类型');
+}
+
+/** 当前进度筛选选项（全部进度 + 数据中出现的进度） */
+export function buildTaskStatusOptions(tasks: PersonalTask[]): string[] {
+  return buildFilterOptions(tasks.map((item) => item.status), '全部进度');
+}
+
+/** 按事项类型、当前进度与关键字（任务单号 / 事项名称）筛选待办 */
+export function filterPersonalTasks(
+  tasks: PersonalTask[],
+  taskType: string,
+  status: string,
+  keyword: string,
+): PersonalTask[] {
+  const kw = keyword.trim();
+  return tasks.filter(
+    (item) =>
+      (taskType === '全部类型' || item.taskType === taskType) &&
+      (status === '全部进度' || item.status === status) &&
+      (!kw || item.taskNo.includes(kw) || item.taskName.includes(kw)),
+  );
+}
+
+/** 筛选后汇总：总数、待处理数与已完成数随筛选联动 */
+export function summarizePersonalTasks(
+  tasks: PersonalTask[],
+): PersonalTaskSummary {
+  return {
+    total: tasks.length,
+    actionable: countActionableTasks(tasks),
+    completed: tasks.filter((item) => item.status === '已完成').length,
+  };
 }

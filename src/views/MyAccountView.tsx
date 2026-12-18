@@ -3,7 +3,20 @@ import { UserCheck, ShieldCheck, Key, FileCheck, Clock, Download, CheckCircle2, 
 import { Pagination } from '../components/Pagination';
 import type { PersonalTask } from '../types/archive';
 import { mockArchiveAppraisals, mockArchiveBorrows, mockArchiveCatalogs } from '../data/mockData';
-import { buildMyPersonalTasks, countActionableTasks, countApprovedBorrows } from '../data/accountAnalytics';
+import {
+  buildMyPersonalTasks,
+  buildTaskStatusOptions,
+  buildTaskTypeOptions,
+  countActionableTasks,
+  countApprovedBorrows,
+  filterPersonalTasks,
+  summarizePersonalTasks,
+} from '../data/accountAnalytics';
+import {
+  accountAvatarChar,
+  currentAccountProfile,
+  formatZeroViolationDays,
+} from '../data/accountProfile';
 
 interface MyAccountViewProps {
   onShowMessage: (msg: string) => void;
@@ -20,7 +33,17 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
   const actionableCount = countActionableTasks(tasks);
   const approvedBorrowCount = countApprovedBorrows(mockArchiveBorrows);
 
-  const paginatedData = tasks.slice(
+  // 筛选：类型与进度选项由任务数据推导，汇总随筛选联动，切换筛选回到第一页
+  const [taskTypeFilter, setTaskTypeFilter] = useState('全部类型');
+  const [statusFilter, setStatusFilter] = useState('全部进度');
+  const [keyword, setKeyword] = useState('');
+  const taskTypeOptions = buildTaskTypeOptions(tasks);
+  const statusOptions = buildTaskStatusOptions(tasks);
+  const filteredTasks = filterPersonalTasks(tasks, taskTypeFilter, statusFilter, keyword);
+  const summary = summarizePersonalTasks(filteredTasks);
+  const isFiltered = taskTypeFilter !== '全部类型' || statusFilter !== '全部进度' || keyword.trim() !== '';
+
+  const paginatedData = filteredTasks.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
@@ -31,17 +54,17 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
       <div className="p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center border-2 border-blue-400 shadow-md">
-            张
+            {accountAvatarChar(currentAccountProfile)}
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold">张建国</h2>
+              <h2 className="text-lg font-bold">{currentAccountProfile.name}</h2>
               <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
-                安全保密员 (安全鉴权组)
+                {currentAccountProfile.role} ({currentAccountProfile.roleGroup})
               </span>
             </div>
             <p className="text-xs text-slate-300 font-mono">
-              工号: SEC-20260982 · 所属部门: 档案馆安全保密处 · 证书: 国密UKey令牌双因子激活
+              工号: {currentAccountProfile.employeeNo} · 所属部门: {currentAccountProfile.department} · 证书: {currentAccountProfile.certificate}
             </p>
           </div>
         </div>
@@ -78,7 +101,7 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
         <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
           <div>
             <div className="text-xs text-slate-400">安全保密零违规履历</div>
-            <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">1,280 天</div>
+            <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">{formatZeroViolationDays(currentAccountProfile)}</div>
           </div>
           <ShieldCheck className="w-6 h-6 text-emerald-500" />
         </div>
@@ -86,9 +109,49 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
 
       {/* Personal Tasks Table with exact 10 items per page */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-xs text-slate-900 dark:text-white flex items-center justify-between">
-          <span>我的待办与处理履历 (按时间降序)</span>
-          <span className="text-[11px] font-normal text-slate-400 font-mono">显示最近 {tasks.length} 项工作任务</span>
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 font-bold text-xs text-slate-900 dark:text-white flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span>我的待办与处理履历 (按时间降序)</span>
+            <span className="text-[11px] font-normal text-slate-400 font-mono">
+              {isFiltered
+                ? `筛选出 ${summary.total} 项（待处理 ${summary.actionable} 项 · 已完成 ${summary.completed} 项）`
+                : `显示最近 ${tasks.length} 项工作任务`}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 font-normal">
+            <select
+              value={taskTypeFilter}
+              onChange={(e) => { setTaskTypeFilter(e.target.value); setCurrentPage(1); }}
+              className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
+            >
+              {taskTypeOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
+            >
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+            <input
+              value={keyword}
+              onChange={(e) => { setKeyword(e.target.value); setCurrentPage(1); }}
+              placeholder="搜索任务单号或事项名称"
+              className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-300 placeholder:text-slate-400"
+            />
+            {isFiltered && (
+              <button
+                onClick={() => { setTaskTypeFilter('全部类型'); setStatusFilter('全部进度'); setKeyword(''); setCurrentPage(1); }}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                清除筛选
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -152,6 +215,13 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
                   </td>
                 </tr>
               ))}
+              {paginatedData.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="py-8 px-4 text-center text-slate-400">
+                    没有符合筛选条件的工作任务
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -159,7 +229,7 @@ export const MyAccountView: React.FC<MyAccountViewProps> = ({ onShowMessage }) =
         {/* Pagination displaying exactly 10 items per page */}
         <Pagination
           currentPage={currentPage}
-          totalItems={tasks.length}
+          totalItems={filteredTasks.length}
           pageSize={PAGE_SIZE}
           onPageChange={(page) => setCurrentPage(page)}
         />
