@@ -47,7 +47,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           显示第 <strong className="font-semibold text-slate-900 dark:text-slate-200">{startItem}</strong> - <strong className="font-semibold text-slate-900 dark:text-slate-200">{endItem}</strong> 条，共 <strong className="font-semibold text-slate-900 dark:text-slate-200">{totalItems}</strong> 条数据
         </span>
         <span className="hidden md:inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">
-          每页 10 条
+          每页 {pageSize} 条
         </span>
       </div>
 

@@ -1,17 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpenCheck, Search, Clock, CheckCircle2, RotateCcw, ExternalLink, Filter, FileText, CheckCircle, ShieldAlert, X, Landmark, FileCheck } from 'lucide-react';
+import { BookOpenCheck, Clock, CheckCircle2, RotateCcw, ExternalLink, FileText, CheckCircle, ShieldAlert, X, Landmark, FileCheck } from 'lucide-react';
+import { MyBorrowAdvancedSearch } from '../components/MyBorrowAdvancedSearch';
+import { MyBorrowFilterBar } from '../components/MyBorrowFilterBar';
+import { MyBorrowSummaryBar } from '../components/MyBorrowSummaryBar';
 import { Pagination } from '../components/Pagination';
-import { buildMyBorrowLists } from '../data/borrowAnalytics';
+import {
+  buildMyBorrowFilterOptions,
+  buildMyBorrowLists,
+  EMPTY_MY_BORROW_FILTER,
+  filterMyBorrows,
+  summarizeMyBorrows,
+} from '../data/borrowAnalytics';
 import { mockArchiveBorrows, mockArchiveCatalogs } from '../data/mockData';
-import type { MyBorrowListItem } from '../types/archive';
+import type { MyBorrowFilter, MyBorrowListItem, MyBorrowTab } from '../types/archive';
 
 interface MyBorrowsViewProps {
   onShowMessage: (msg: string) => void;
 }
 
 export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) => {
-  const [activeTab, setActiveTab] = useState<'pending' | 'history'>('pending');
-  const [searchKey, setSearchKey] = useState('');
+  const [activeTab, setActiveTab] = useState<MyBorrowTab>('pending');
+  const [filter, setFilter] = useState<MyBorrowFilter>(EMPTY_MY_BORROW_FILTER);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
@@ -29,30 +38,48 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
     [],
   );
 
-  // Pending filter
-  const filteredPending = pendingBorrows.filter((item) =>
-    item.borrowNo.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.borrowUser.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.archiveTitle.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.archiveNo.toLowerCase().includes(searchKey.toLowerCase())
+  // 当前页签列表、筛选选项、筛选结果与汇总全部由借阅数据推导并联动
+  const tabItems = activeTab === 'pending' ? pendingBorrows : historyBorrows;
+  const filterOptions = useMemo(
+    () => buildMyBorrowFilterOptions(tabItems),
+    [tabItems],
   );
-
-  // History filter
-  const filteredHistory = historyBorrows.filter((item) =>
-    item.borrowNo.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.borrowUser.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.archiveTitle.toLowerCase().includes(searchKey.toLowerCase()) ||
-    item.archiveNo.toLowerCase().includes(searchKey.toLowerCase())
+  const currentData = useMemo(
+    () => filterMyBorrows(tabItems, filter),
+    [tabItems, filter],
   );
-
-  const currentData = activeTab === 'pending' ? filteredPending : filteredHistory;
+  const summary = useMemo(
+    () => summarizeMyBorrows(currentData, tabItems.length),
+    [currentData, tabItems.length],
+  );
+  const hasActiveFilter = Object.values(filter).some((value) => value.trim() !== '');
   const paginatedData = currentData.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  /** 改任一筛选条件都回到第一页并清空勾选，避免停留在失效页码 / 选中项 */
+  const handleFilterChange = (patch: Partial<MyBorrowFilter>) => {
+    setFilter((prev) => ({ ...prev, ...patch }));
+    setCurrentPage(1);
+    setSelectedIds([]);
+  };
+
+  const handleResetFilter = () => {
+    setFilter(EMPTY_MY_BORROW_FILTER);
+    setCurrentPage(1);
+    setSelectedIds([]);
+  };
+
+  const handleTabChange = (tab: MyBorrowTab) => {
+    setActiveTab(tab);
+    setCurrentPage(1);
+    setSelectedIds([]);
+    setFilter(EMPTY_MY_BORROW_FILTER);
+  };
 
   const handleSelectAll = () => {
     if (selectedIds.length === paginatedData.length && paginatedData.length > 0) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(paginatedData.map((d: any) => d.id));
+      setSelectedIds(paginatedData.map((d) => d.id));
     }
   };
 
@@ -70,12 +97,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
       <div className="flex items-center border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 pt-4 rounded-t-xl shadow-xs">
         <button
           type="button"
-          onClick={() => {
-            setActiveTab('pending');
-            setCurrentPage(1);
-            setSelectedIds([]);
-            setSearchKey('');
-          }}
+          onClick={() => handleTabChange('pending')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeTab === 'pending'
               ? 'border-blue-600 text-blue-600 dark:text-blue-400'
@@ -86,12 +108,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
         </button>
         <button
           type="button"
-          onClick={() => {
-            setActiveTab('history');
-            setCurrentPage(1);
-            setSelectedIds([]);
-            setSearchKey('');
-          }}
+          onClick={() => handleTabChange('history')}
           className={`pb-3 px-4 text-xs font-bold transition-all border-b-2 ${
             activeTab === 'history'
               ? 'border-blue-600 text-blue-600 dark:text-blue-400'
@@ -102,44 +119,23 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
         </button>
       </div>
 
-      {/* Search Bar Toolbar */}
-      <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 w-full md:w-auto">
-          <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">借阅单号:</span>
-          <input
-            type="text"
-            placeholder="请输入借阅单号、档号或关键字..."
-            value={searchKey}
-            onChange={(e) => {
-              setSearchKey(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-hidden w-64"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              setCurrentPage(1);
-              onShowMessage('已执行检索');
-            }}
-            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
-          >
-            检索
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowAdvancedSearch(true)}
-            className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1"
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>高级检索</span>
-          </button>
-        </div>
+      {/* 筛选栏：关键字 + 类型 / 状态 / 门类下拉 + 高级检索，选项由数据推导 */}
+      <MyBorrowFilterBar
+        activeTab={activeTab}
+        filter={filter}
+        options={filterOptions}
+        hasActiveFilter={hasActiveFilter}
+        onFilterChange={handleFilterChange}
+        onSearch={() => {
+          setCurrentPage(1);
+          onShowMessage(`已执行检索，筛选后 ${summary.filteredCount} 单`);
+        }}
+        onOpenAdvancedSearch={() => setShowAdvancedSearch(true)}
+        onReset={handleResetFilter}
+      />
 
-        <div className="text-xs text-slate-500 font-mono">
-          当前视图：<span className="font-bold text-slate-900 dark:text-white">{activeTab === 'pending' ? '待审批借阅工单' : '历史借阅归档履历'}</span>
-        </div>
-      </div>
+      {/* 筛选后汇总：随全部筛选条件联动 */}
+      <MyBorrowSummaryBar activeTab={activeTab} summary={summary} />
 
       {/* Table Panel */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
@@ -178,7 +174,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
                   </td>
                 </tr>
               ) : (
-                paginatedData.map((row: any, index: number) => {
+                paginatedData.map((row, index) => {
                   const isChecked = selectedIds.includes(row.id);
                   return (
                     <tr
@@ -259,7 +255,7 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
         {/* Pagination: 10 items per page */}
         <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-500 font-mono">
-            已选 <span className="font-bold text-blue-600">{selectedIds.length}</span> 项，显示第 {(currentPage - 1) * PAGE_SIZE + 1} -{' '}
+            已选 <span className="font-bold text-blue-600">{selectedIds.length}</span> 项，显示第 {currentData.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1} -{' '}
             {Math.min(currentPage * PAGE_SIZE, currentData.length)} 条，共{' '}
             <span className="font-bold text-slate-900 dark:text-white">{currentData.length}</span> 条借阅记录
           </div>
@@ -456,50 +452,20 @@ export const MyBorrowsView: React.FC<MyBorrowsViewProps> = ({ onShowMessage }) =
         </div>
       )}
 
-      {/* Advanced Search Modal */}
+      {/* 高级检索弹窗：借阅人 / 部门包含匹配，确定后真正应用到筛选 */}
       {showAdvancedSearch && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95 duration-150">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">高级检索 - 档案借阅工单</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">借阅人姓名</label>
-                <input
-                  type="text"
-                  placeholder="请输入借阅人（如：周明远）..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">借阅部门</label>
-                <input
-                  type="text"
-                  placeholder="例如：技术研发部"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
-                />
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedSearch(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAdvancedSearch(false);
-                  onShowMessage('高级检索条件已应用');
-                }}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shadow-xs"
-              >
-                确定检索
-              </button>
-            </div>
-          </div>
-        </div>
+        <MyBorrowAdvancedSearch
+          borrower={filter.borrower}
+          dept={filter.dept}
+          onClose={() => setShowAdvancedSearch(false)}
+          onApply={(borrower, dept) => {
+            handleFilterChange({ borrower, dept });
+            setShowAdvancedSearch(false);
+            onShowMessage(
+              borrower || dept ? '高级检索条件已应用' : '高级检索条件已清空',
+            );
+          }}
+        />
       )}
     </div>
   );

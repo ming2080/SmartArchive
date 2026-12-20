@@ -6,8 +6,11 @@ import type {
   BorrowMonthlyTrendPoint,
   BorrowPurposeShare,
   BorrowStatsSummary,
+  MyBorrowFilter,
+  MyBorrowFilterOptions,
   MyBorrowListItem,
   MyBorrowLists,
+  MyBorrowSummary,
 } from '../types/archive';
 
 /**
@@ -316,4 +319,99 @@ export function buildMyBorrowLists(
     .map(toItem)
     .sort(byApplyTimeDesc);
   return { pending, history };
+}
+
+/**
+ * 我的借阅筛选与汇总：选项、筛选、汇总全部由当前页签列表推导。
+ * 口径：
+ * - 选项只列当前页签实际出现的值，类型 / 状态按固定业务顺序、
+ *   门类按借阅统计的门类展示顺序，未列入顺序的值排在最后；
+ * - 关键字对单号 / 借阅人 / 题名 / 档号 / 目的做不区分大小写的包含匹配，
+ *   高级检索借阅人 / 部门同为包含匹配，类型 / 状态 / 门类为精确匹配，
+ *   全部条件同时满足（与）才保留；
+ * - 汇总在筛选后列表上计算，借阅人 / 部门按名称去重，
+ *   日期区间取筛选后借阅日期的最早 / 最晚，无结果时记为 ---。
+ */
+
+/** 我的借阅空筛选（全部不筛选） */
+export const EMPTY_MY_BORROW_FILTER: MyBorrowFilter = {
+  keyword: '',
+  borrowType: '',
+  status: '',
+  category: '',
+  borrower: '',
+  dept: '',
+};
+
+/** 类型 / 状态选项的业务展示顺序 */
+const MY_BORROW_TYPE_ORDER = ['电子档案', '实体档案'];
+const MY_BORROW_STATUS_ORDER = ['待审批', '未归还', '已归还', '超期'];
+
+/** 按给定顺序排列实际出现的值，未列入顺序的按名称排在最后 */
+function orderPresent(values: string[], order: string[]): string[] {
+  const present = [...new Set(values)];
+  const rank = (value: string) => {
+    const index = order.indexOf(value);
+    return index === -1 ? order.length : index;
+  };
+  return present.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/** 由当前页签列表推导筛选选项 */
+export function buildMyBorrowFilterOptions(
+  items: MyBorrowListItem[],
+): MyBorrowFilterOptions {
+  return {
+    borrowTypes: orderPresent(items.map((item) => item.borrowType), MY_BORROW_TYPE_ORDER),
+    statuses: orderPresent(items.map((item) => item.status), MY_BORROW_STATUS_ORDER),
+    categories: orderPresent(
+      items.map((item) => item.category),
+      CATEGORY_DISPLAY.map((item) => item.label),
+    ),
+  };
+}
+
+/** 按筛选条件过滤我的借阅列表，条件之间为与 */
+export function filterMyBorrows(
+  items: MyBorrowListItem[],
+  filter: MyBorrowFilter,
+): MyBorrowListItem[] {
+  const keyword = filter.keyword.trim().toLowerCase();
+  const borrower = filter.borrower.trim().toLowerCase();
+  const dept = filter.dept.trim().toLowerCase();
+  return items.filter((item) => {
+    if (filter.borrowType && item.borrowType !== filter.borrowType) return false;
+    if (filter.status && item.status !== filter.status) return false;
+    if (filter.category && item.category !== filter.category) return false;
+    if (borrower && !item.borrowUser.toLowerCase().includes(borrower)) return false;
+    if (dept && !item.borrowDept.toLowerCase().includes(dept)) return false;
+    if (
+      keyword &&
+      ![item.borrowNo, item.borrowUser, item.archiveTitle, item.archiveNo, item.purpose]
+        .some((field) => field.toLowerCase().includes(keyword))
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
+
+/** 筛选后汇总：单数构成、去重借阅人 / 部门、未归还 / 超期与日期区间 */
+export function summarizeMyBorrows(
+  filtered: MyBorrowListItem[],
+  tabTotalCount: number,
+): MyBorrowSummary {
+  const dates = filtered.map((item) => item.borrowDate).sort();
+  return {
+    filteredCount: filtered.length,
+    tabTotalCount,
+    electronicCount: filtered.filter((item) => item.borrowType === '电子档案').length,
+    physicalCount: filtered.filter((item) => item.borrowType === '实体档案').length,
+    borrowerCount: new Set(filtered.map((item) => item.borrowUser)).size,
+    deptCount: new Set(filtered.map((item) => item.borrowDept)).size,
+    unreturnedCount: filtered.filter((item) => item.status === '未归还').length,
+    overdueCount: filtered.filter((item) => item.status === '超期').length,
+    earliestBorrowDate: dates[0] ?? '---',
+    latestBorrowDate: dates[dates.length - 1] ?? '---',
+  };
 }

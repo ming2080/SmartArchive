@@ -368,6 +368,44 @@ export interface MyBorrowLists {
   history: MyBorrowListItem[]; // 借阅历史（已借出 / 已归还 / 已逾期）
 }
 
+/** 我的借阅页签：待审批 / 借阅历史 */
+export type MyBorrowTab = 'pending' | 'history';
+
+/**
+ * 我的借阅筛选条件：关键字匹配单号 / 借阅人 / 题名 / 档号 / 目的，
+ * 类型 / 状态 / 门类为精确匹配，高级检索的借阅人 / 部门为包含匹配；
+ * 空字符串表示该项不筛选。
+ */
+export interface MyBorrowFilter {
+  keyword: string;
+  borrowType: string; // 实体档案 / 电子档案，空为全部
+  status: string;     // 待审批 / 未归还 / 已归还 / 超期，空为全部
+  category: string;   // 档案门类，空为全部
+  borrower: string;   // 高级检索：借阅人姓名包含匹配
+  dept: string;       // 高级检索：借阅部门包含匹配
+}
+
+/** 我的借阅筛选选项：由当前页签列表实际出现的值推导，不手写 */
+export interface MyBorrowFilterOptions {
+  borrowTypes: string[];
+  statuses: string[];
+  categories: string[];
+}
+
+/** 我的借阅筛选后汇总：随全部筛选条件联动 */
+export interface MyBorrowSummary {
+  filteredCount: number;   // 筛选后单数
+  tabTotalCount: number;   // 当前页签总单数
+  electronicCount: number; // 筛选后电子档案单数
+  physicalCount: number;   // 筛选后实体档案单数
+  borrowerCount: number;   // 筛选后借阅人数（去重）
+  deptCount: number;       // 筛选后借阅部门数（去重）
+  unreturnedCount: number; // 筛选后未归还单数
+  overdueCount: number;    // 筛选后超期单数
+  earliestBorrowDate: string; // 筛选后最早借阅日期，无结果时为 ---
+  latestBorrowDate: string;   // 筛选后最晚借阅日期，无结果时为 ---
+}
+
 // 11. 我的收藏 - 收藏档案列表（My Favorites）
 export interface MyFavoriteItem {
   id: string;
