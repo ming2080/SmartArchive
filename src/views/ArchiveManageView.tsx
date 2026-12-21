@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import {
   Search,
   Filter,
@@ -7,12 +7,8 @@ import {
   CheckCircle2,
   Download,
   RefreshCw,
-  FolderTree,
   Folder,
   File,
-  ChevronRight,
-  ChevronDown,
-  Building2,
   Copy,
   Edit3,
   Trash2,
@@ -20,7 +16,6 @@ import {
   ShieldCheck,
   Combine,
   Scissors,
-  Layers,
   RotateCcw,
   X,
   Upload,
@@ -30,56 +25,22 @@ import {
   FileCode,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { ManageDirectoryTree } from '../components/ManageDirectoryTree';
+import { ManageFilterBar } from '../components/ManageFilterBar';
+import { ManageSummaryBar } from '../components/ManageSummaryBar';
+import {
+  buildManageCategories,
+  buildManageFilterOptions,
+  buildManageTree,
+  summarizeManage,
+} from '../data/manageAnalytics';
+import type { ManageFileItem, ManageVolumeItem } from '../types/archive';
+
+export type { ManageFileItem, ManageVolumeItem } from '../types/archive';
 
 interface ArchiveManageViewProps {
   onSelectRecord: (record: any) => void;
   onShowMessage: (msg: string) => void;
-}
-
-// 1. 档案管理 - 文件列表数据项接口
-export interface ManageFileItem {
-  id: string;
-  status: '在档保管' | '待期满鉴定' | '四性检测合格' | '已归档盘点' | '转交中' | '借阅锁定';
-  source: '机关归档' | '综合档案馆移交' | '在线实时归档' | '数字档案室同步';
-  title: string;
-  fondsNo: string;
-  year: number;
-  refCode: string;
-  docNo: string;
-  author: string;
-  writtenDate: string;
-  securityLevel: '公开' | '内部' | '秘密' | '机密';
-  retention: '永久' | '30年' | '10年';
-  unit: string;
-  archivedDate: string;
-  folderName: string;
-  className: string;
-}
-
-// 2. 档案管理 - 案卷列表数据项接口
-export interface ManageVolumeItem {
-  id: string;
-  status: '在档保管' | '卷内已盘点' | '鉴定预备' | '四性复测通过';
-  source: '机关归档' | '综合档案馆移交' | '工程审批系统' | '在线实时归档';
-  title: string;
-  fondsNo: string;
-  year: number;
-  volumeNo: string;
-  itemIndex: number;
-  refCode: string;
-  dateRange: string;
-  pageCount: number;
-  fileCount: number;
-  orgUnit: string;
-  prepDate: string;
-  author: string;
-  writtenDate: string;
-  securityLevel: '公开' | '内部' | '秘密' | '机密';
-  retention: '永久' | '30年' | '10年';
-  unit: string;
-  archivedDate: string;
-  folderName: string;
-  className: string;
 }
 
 // 初始在档文件数据集 (全新规范数据)
@@ -615,6 +576,8 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
   const [selectedFolder, setSelectedFolder] = useState<string>('全部目录');
   const [selectedYear, setSelectedYear] = useState<string>('全部年份');
   const [selectedCategory, setSelectedCategory] = useState<string>('全部分类');
+  const [selectedStatus, setSelectedStatus] = useState<string>('全部状态');
+  const [selectedRetention, setSelectedRetention] = useState<string>('全部期限');
 
   // Checkbox selections
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
@@ -901,6 +864,8 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
     setSelectedFolder('全部目录');
     setSelectedYear('全部年份');
     setSelectedCategory('全部分类');
+    setSelectedStatus('全部状态');
+    setSelectedRetention('全部期限');
     setTitleSearch('');
     setCurrentFilePage(1);
     setCurrentVolumePage(1);
@@ -921,13 +886,26 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
       item.className.includes(cleanCategory) ||
       cleanCategory.includes(item.className);
 
+    const matchesStatus =
+      selectedStatus === '全部状态' || item.status === selectedStatus;
+
+    const matchesRetention =
+      selectedRetention === '全部期限' || item.retention === selectedRetention;
+
     const matchesSearch =
       !titleSearch ||
       item.title.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.refCode.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.author.toLowerCase().includes(titleSearch.toLowerCase());
 
-    return matchesFolder && matchesYear && matchesCategory && matchesSearch;
+    return (
+      matchesFolder &&
+      matchesYear &&
+      matchesCategory &&
+      matchesStatus &&
+      matchesRetention &&
+      matchesSearch
+    );
   }).sort((a, b) => (b.archivedDate || b.writtenDate || "").localeCompare(a.archivedDate || a.writtenDate || ""));
 
   const paginatedFiles = filteredFiles.slice(
@@ -949,13 +927,26 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
       item.className.includes(cleanCategory) ||
       cleanCategory.includes(item.className);
 
+    const matchesStatus =
+      selectedStatus === '全部状态' || item.status === selectedStatus;
+
+    const matchesRetention =
+      selectedRetention === '全部期限' || item.retention === selectedRetention;
+
     const matchesSearch =
       !titleSearch ||
       item.title.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.refCode.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.orgUnit.toLowerCase().includes(titleSearch.toLowerCase());
 
-    return matchesFolder && matchesYear && matchesCategory && matchesSearch;
+    return (
+      matchesFolder &&
+      matchesYear &&
+      matchesCategory &&
+      matchesStatus &&
+      matchesRetention &&
+      matchesSearch
+    );
   }).sort((a, b) => (b.archivedDate || b.dateRange || "").localeCompare(a.archivedDate || a.dateRange || ""));
 
   const paginatedVolumes = filteredVolumes.slice(
@@ -979,7 +970,49 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
     selectedFolder !== '全部目录' ||
     selectedYear !== '全部年份' ||
     selectedCategory !== '全部分类' ||
+    selectedStatus !== '全部状态' ||
+    selectedRetention !== '全部期限' ||
     titleSearch !== '';
+
+  // 目录树 / 分类表 / 筛选选项 / 汇总统一由文件与案卷清单推导
+  const manageTree = useMemo(
+    () => buildManageTree(fileList, volumeList),
+    [fileList, volumeList],
+  );
+  const manageCategories = useMemo(
+    () => buildManageCategories(fileList, volumeList),
+    [fileList, volumeList],
+  );
+  const manageFilterOptions = useMemo(
+    () => buildManageFilterOptions(fileList, volumeList),
+    [fileList, volumeList],
+  );
+  const manageSummary = useMemo(
+    () => summarizeManage(filteredFiles, filteredVolumes),
+    [filteredFiles, filteredVolumes],
+  );
+  const manageFondsLabel = useMemo(() => {
+    const fondsNos = [...new Set([...fileList, ...volumeList].map((i) => i.fondsNo))];
+    return fondsNos.length === 1 ? `${fondsNos[0]}全宗` : `${fondsNos.length}个全宗`;
+  }, [fileList, volumeList]);
+
+  const handleStatusChange = (status: string) => {
+    setSelectedStatus(status);
+    setCurrentFilePage(1);
+    setCurrentVolumePage(1);
+  };
+
+  const handleRetentionChange = (retention: string) => {
+    setSelectedRetention(retention);
+    setCurrentFilePage(1);
+    setCurrentVolumePage(1);
+  };
+
+  const handleTabChange = (tab: 'files' | 'volumes') => {
+    setActiveTab(tab);
+    // 状态取值两页签不同，切页签时回到全部状态，避免筛出空列表
+    setSelectedStatus('全部状态');
+  };
 
   return (
     <div className="flex flex-col lg:flex-row gap-5 animate-in fade-in duration-300">
@@ -993,127 +1026,18 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
         accept=".pdf,.ofd,.docx,.xlsx,.doc,.xls,.png,.jpg,.zip"
       />
 
-      {/* LEFT SIDEBAR PANELS */}
-      <div className="w-full lg:w-64 space-y-4 shrink-0">
-        {/* Panel 1: 档案目录树 */}
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <FolderTree className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>档案目录树</span>
-            </h3>
-            <span className="text-[10px] font-mono text-slate-400">0110全宗</span>
-          </div>
-
-          <div className="space-y-1 text-xs font-mono">
-            {/* Root Org Node */}
-            <button
-              onClick={() => handleResetFilters()}
-              className={`w-full flex items-center gap-1.5 text-left py-1.5 px-2 rounded transition-colors ${
-                selectedFolder === '全部目录'
-                  ? 'bg-blue-600 text-white font-bold'
-                  : 'text-slate-800 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Building2 className={`w-4 h-4 ${selectedFolder === '全部目录' ? 'text-white' : 'text-amber-500'}`} />
-              <span className="truncate">成都市住房和城乡建设局</span>
-            </button>
-
-            {/* Folder Tree Items */}
-            <div className="pl-3 space-y-1 border-l-2 border-slate-200 dark:border-slate-800 ml-2 pt-1">
-              {[
-                { name: '文书档案', years: ['2026年', '2025年'] },
-                { name: '会计档案', years: ['2026年'] },
-                { name: '基建工程档案', years: ['2026年', '2016年'] },
-                { name: '设备设施档案', years: ['2026年', '2016年'] },
-                { name: '照片图音档案', years: ['2025年'] },
-                { name: '声像电子档案', years: ['2026年', '2025年'] },
-                { name: '实物荣誉档案', years: ['2025年'] },
-              ].map((cat) => {
-                const isSelectedFolder = selectedFolder === cat.name;
-                return (
-                  <div key={cat.name} className="space-y-0.5">
-                    <button
-                      onClick={() => handleSelectFolder(cat.name)}
-                      className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-left transition-colors ${
-                        isSelectedFolder
-                          ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold border-l-2 border-blue-600'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 truncate">
-                        <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        <span className="truncate">{cat.name}</span>
-                      </div>
-                      <ChevronRight className={`w-3 h-3 text-slate-400 transition-transform ${isSelectedFolder ? 'rotate-90' : ''}`} />
-                    </button>
-
-                    {/* Sub-years */}
-                    {isSelectedFolder && (
-                      <div className="pl-5 space-y-0.5 border-l border-blue-200 dark:border-blue-900 ml-2 py-0.5">
-                        {cat.years.map((y) => {
-                          const isSelectedYear = selectedYear === y;
-                          return (
-                            <button
-                              key={y}
-                              onClick={() => handleSelectFolder(cat.name, y)}
-                              className={`w-full flex items-center gap-1.5 py-1 px-2 text-[11px] rounded transition-colors text-left ${
-                                isSelectedYear
-                                  ? 'bg-blue-600 text-white font-bold'
-                                  : 'text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100'
-                              }`}
-                            >
-                              <File className="w-3 h-3 shrink-0" />
-                              <span>{y}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Panel 2: 分类表 */}
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span>分类表</span>
-            </h3>
-          </div>
-
-          <div className="space-y-1 text-xs font-mono">
-            {[
-              '全部分类',
-              '党群工作（党务信息）',
-              '行政管理（公文发文）',
-              '经营管理（招投标卷）',
-              '生产技术管理（技术文件）',
-              '财务审计（会计凭证）',
-              '人力资源管理（社保名册）',
-            ].map((cls) => {
-              const isSelected = selectedCategory === cls;
-              return (
-                <button
-                  key={cls}
-                  onClick={() => handleSelectCategory(cls)}
-                  className={`w-full text-left px-2 py-1.5 rounded transition-colors ${
-                    isSelected
-                      ? 'bg-indigo-600 text-white font-bold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {cls}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <ManageDirectoryTree
+        tree={manageTree}
+        categories={manageCategories}
+        totalCount={fileList.length + volumeList.length}
+        fondsLabel={manageFondsLabel}
+        selectedFolder={selectedFolder}
+        selectedYear={selectedYear}
+        selectedCategory={selectedCategory}
+        onReset={handleResetFilters}
+        onSelectFolder={handleSelectFolder}
+        onSelectCategory={handleSelectCategory}
+      />
 
       {/* RIGHT MAIN WORKSPACE: Dual Tabs & Enhanced Table */}
       <div className="flex-1 min-w-0 space-y-4">
@@ -1131,6 +1055,16 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
               <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-semibold">
                 分类: {selectedCategory}
               </span>
+              {selectedStatus !== '全部状态' && (
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-semibold">
+                  状态: {selectedStatus}
+                </span>
+              )}
+              {selectedRetention !== '全部期限' && (
+                <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-semibold">
+                  期限: {selectedRetention}
+                </span>
+              )}
               <span className="text-slate-500">
                 (匹配到 {activeTab === 'files' ? filteredFiles.length : filteredVolumes.length} 条记录)
               </span>
@@ -1150,7 +1084,7 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
         <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 border-b sm:border-b-0 border-slate-200 dark:border-slate-800 pb-2 sm:pb-0">
             <button
-              onClick={() => setActiveTab('files')}
+              onClick={() => handleTabChange('files')}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'files'
                   ? 'bg-blue-600 text-white shadow-xs'
@@ -1160,7 +1094,7 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
               文件列表 ({filteredFiles.length})
             </button>
             <button
-              onClick={() => setActiveTab('volumes')}
+              onClick={() => handleTabChange('volumes')}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'volumes'
                   ? 'bg-blue-600 text-white shadow-xs'
@@ -1175,6 +1109,19 @@ export const ArchiveManageView: React.FC<ArchiveManageViewProps> = ({
             已勾选: <span className="font-bold text-blue-600">{activeTab === 'files' ? selectedFileIds.length : selectedVolumeIds.length} 项</span>
           </div>
         </div>
+
+        <ManageFilterBar
+          activeTab={activeTab}
+          options={manageFilterOptions}
+          selectedStatus={selectedStatus}
+          selectedRetention={selectedRetention}
+          hasActiveFilters={hasActiveFilters}
+          onStatusChange={handleStatusChange}
+          onRetentionChange={handleRetentionChange}
+          onReset={handleResetFilters}
+        />
+
+        <ManageSummaryBar summary={manageSummary} />
 
         {/* Action Toolbar for Active Tab with FULL ACTION MODALS */}
         {activeTab === 'files' ? (

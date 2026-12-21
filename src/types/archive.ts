@@ -639,3 +639,86 @@ export interface InflowSummary {
   submittedCount: number;  // 已提交（文件 + 案卷）
   reviewedCount: number;   // 已审查（文件）
 }
+
+// 21. 档案管理 - 文件 / 案卷列表与筛选汇总（档案管理页数据驱动）
+export interface ManageFileItem {
+  id: string;
+  status: '在档保管' | '待期满鉴定' | '四性检测合格' | '已归档盘点' | '转交中' | '借阅锁定';
+  source: '机关归档' | '综合档案馆移交' | '在线实时归档' | '数字档案室同步';
+  title: string;
+  fondsNo: string;
+  year: number;
+  refCode: string;
+  docNo: string;
+  author: string;
+  writtenDate: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  retention: '永久' | '30年' | '10年';
+  unit: string;
+  archivedDate: string;
+  folderName: string;
+  className: string;
+}
+
+export interface ManageVolumeItem {
+  id: string;
+  status: '在档保管' | '卷内已盘点' | '鉴定预备' | '四性复测通过';
+  source: '机关归档' | '综合档案馆移交' | '工程审批系统' | '在线实时归档';
+  title: string;
+  fondsNo: string;
+  year: number;
+  volumeNo: string;
+  itemIndex: number;
+  refCode: string;
+  dateRange: string;
+  pageCount: number;
+  fileCount: number;
+  orgUnit: string;
+  prepDate: string;
+  author: string;
+  writtenDate: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  retention: '永久' | '30年' | '10年';
+  unit: string;
+  archivedDate: string;
+  folderName: string;
+  className: string;
+}
+
+/** 目录树年份节点：由文件与案卷两份清单共同推导 */
+export interface ManageTreeYear {
+  label: string; // 如 2026年
+  count: number; // 该目录该年份下文件 + 案卷条数
+}
+
+/** 目录树目录节点 */
+export interface ManageTreeNode {
+  name: string;
+  total: number; // 该目录下文件 + 案卷总条数
+  years: ManageTreeYear[]; // 年份降序
+}
+
+/** 分类表选项：label 含括注（与原分类表一致），count 为两清单合计条数 */
+export interface ManageCategoryOption {
+  label: string;
+  count: number;
+}
+
+/** 状态 / 保管期限筛选选项：状态两页签各一份，期限两页签共用 */
+export interface ManageFilterOptions {
+  fileStatuses: string[];
+  volumeStatuses: string[];
+  retentions: string[];
+}
+
+/** 筛选后汇总：随目录 / 分类 / 状态 / 期限 / 搜索联动 */
+export interface ManageSummary {
+  fileCount: number;
+  volumeCount: number;
+  permanentCount: number;  // 永久保管（文件 + 案卷）
+  classifiedCount: number; // 秘密 + 机密（文件 + 案卷）
+  pendingCount: number;    // 待期满鉴定（文件）+ 鉴定预备（案卷）
+  lockedCount: number;     // 借阅锁定 + 转交中（文件）
+  volumePageCount: number; // 筛选后案卷总页数
+  volumeFileCount: number; // 筛选后案卷卷内文件数
+}
