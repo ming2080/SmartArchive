@@ -1,4 +1,9 @@
-import type { ArchiveCatalogRecord, MyFavoriteItem } from '../types/archive';
+import type {
+  ArchiveCatalogRecord,
+  MyFavoriteFilterOptions,
+  MyFavoriteItem,
+  MyFavoritesSummary,
+} from '../types/archive';
 import { categoryOf } from './borrowAnalytics';
 
 /**
@@ -53,4 +58,57 @@ export function buildMyFavorites(
       level: '---',
       medium: CARRIER_MEDIUM[item.carrierType],
     }));
+}
+
+/** 密级展示顺序，未列出的取值排在后面按名称排序 */
+const SECURITY_ORDER = ['公开', '内部', '秘密', '机密'];
+
+/** 保管期限排序权重：永久最前，其余按年限倒序，未识别的排最后 */
+function retentionRank(retention: string): number {
+  if (retention === '永久') return Number.MAX_SAFE_INTEGER;
+  const years = Number(retention.match(/\d+/)?.[0] ?? 0);
+  return years;
+}
+
+function uniqueSorted(values: string[]): string[] {
+  return [...new Set(values)].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+}
+
+/** 高级检索下拉选项由当前收藏列表推导，移出收藏后自动收缩 */
+export function buildMyFavoriteFilterOptions(
+  favorites: MyFavoriteItem[],
+): MyFavoriteFilterOptions {
+  return {
+    years: uniqueSorted(favorites.map((item) => item.year)).reverse(),
+    securities: uniqueSorted(favorites.map((item) => item.security)).sort(
+      (a, b) =>
+        (SECURITY_ORDER.indexOf(a) === -1 ? SECURITY_ORDER.length : SECURITY_ORDER.indexOf(a)) -
+        (SECURITY_ORDER.indexOf(b) === -1 ? SECURITY_ORDER.length : SECURITY_ORDER.indexOf(b)),
+    ),
+    retentions: uniqueSorted(favorites.map((item) => item.retention)).sort(
+      (a, b) => retentionRank(b) - retentionRank(a),
+    ),
+    categories: uniqueSorted(favorites.map((item) => item.category)),
+    fondsNos: uniqueSorted(favorites.map((item) => item.fondsNo)),
+  };
+}
+
+/** 筛选后汇总：涉密、永久保管、门类与全宗去重数、年度区间随筛选联动 */
+export function summarizeMyFavorites(
+  filtered: MyFavoriteItem[],
+  totalCount: number,
+): MyFavoritesSummary {
+  const years = filtered.map((item) => item.year).sort();
+  return {
+    filteredCount: filtered.length,
+    totalCount,
+    classifiedCount: filtered.filter(
+      (item) => item.security === '秘密' || item.security === '机密',
+    ).length,
+    permanentCount: filtered.filter((item) => item.retention === '永久').length,
+    categoryCount: new Set(filtered.map((item) => item.category)).size,
+    fondsCount: new Set(filtered.map((item) => item.fondsNo)).size,
+    earliestYear: years[0] ?? '---',
+    latestYear: years[years.length - 1] ?? '---',
+  };
 }

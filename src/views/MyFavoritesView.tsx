@@ -3,7 +3,12 @@ import { Bookmark, Search, Trash2, ExternalLink, FileText, CheckSquare, Square, 
 import { Pagination } from '../components/Pagination';
 import { mockArchiveBorrows, mockArchiveCatalogs } from '../data/mockData';
 import { buildNextBorrowFormDefaults } from '../data/borrowAnalytics';
-import { buildMyFavorites } from '../data/favoritesAnalytics';
+import {
+  buildMyFavoriteFilterOptions,
+  buildMyFavorites,
+  summarizeMyFavorites,
+} from '../data/favoritesAnalytics';
+import { MyFavoriteSummaryBar } from '../components/MyFavoriteSummaryBar';
 import type { MyFavoriteItem } from '../types/archive';
 
 interface MyFavoritesViewProps {
@@ -15,9 +20,9 @@ type FavoriteItem = MyFavoriteItem;
 
 export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage }) => {
   const [favorites, setFavorites] = useState<FavoriteItem[]>(() => buildMyFavorites(mockArchiveCatalogs));
-  // 高级检索年度下拉由收藏列表的实际年度推导
-  const favoriteYears = useMemo(
-    () => [...new Set(favorites.map((item) => item.year))].sort().reverse(),
+  // 高级检索各下拉由收藏列表的实际取值推导，移出收藏后自动收缩
+  const filterOptions = useMemo(
+    () => buildMyFavoriteFilterOptions(favorites),
     [favorites],
   );
   const [searchKey, setSearchKey] = useState('');
@@ -27,6 +32,10 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
   const [advancedTitle, setAdvancedTitle] = useState('');
   const [advancedDocNo, setAdvancedDocNo] = useState('');
   const [advancedYear, setAdvancedYear] = useState('');
+  const [advancedSecurity, setAdvancedSecurity] = useState('');
+  const [advancedRetention, setAdvancedRetention] = useState('');
+  const [advancedCategory, setAdvancedCategory] = useState('');
+  const [advancedFondsNo, setAdvancedFondsNo] = useState('');
 
   // 档案详情弹窗（点击每个项目对应生成页面）
   const [activeArchiveDetail, setActiveArchiveDetail] = useState<FavoriteItem | null>(null);
@@ -60,9 +69,29 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
     const matchTitle = !advancedTitle || item.title.includes(advancedTitle);
     const matchDocNo = !advancedDocNo || item.docNo.includes(advancedDocNo);
     const matchYear = !advancedYear || item.year === advancedYear;
+    const matchSecurity = !advancedSecurity || item.security === advancedSecurity;
+    const matchRetention =
+      !advancedRetention || item.retention === advancedRetention;
+    const matchCategory = !advancedCategory || item.category === advancedCategory;
+    const matchFondsNo = !advancedFondsNo || item.fondsNo === advancedFondsNo;
 
-    return matchKey && matchTitle && matchDocNo && matchYear;
+    return (
+      matchKey &&
+      matchTitle &&
+      matchDocNo &&
+      matchYear &&
+      matchSecurity &&
+      matchRetention &&
+      matchCategory &&
+      matchFondsNo
+    );
   });
+
+  // 筛选后汇总随快速检索与高级检索联动
+  const summary = useMemo(
+    () => summarizeMyFavorites(filtered, favorites.length),
+    [filtered, favorites.length],
+  );
 
   const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
@@ -180,6 +209,8 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
         </div>
       </div>
 
+      <MyFavoriteSummaryBar summary={summary} selectedCount={selectedIds.length} />
+
       {/* Table Panel (th:nth-of-type(6) 档号 column removed per focus mode) */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -281,7 +312,8 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
         {/* Pagination */}
         <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-500 font-mono">
-            已选 <span className="font-bold text-blue-600">{selectedIds.length}</span> 项，显示第 {(currentPage - 1) * PAGE_SIZE + 1} -{' '}
+            已选 <span className="font-bold text-blue-600">{selectedIds.length}</span> 项，显示第{' '}
+            {filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1} -{' '}
             {Math.min(currentPage * PAGE_SIZE, filtered.length)} 条，共{' '}
             <span className="font-bold text-slate-900 dark:text-white">{filtered.length}</span> 条收藏记录
           </div>
@@ -596,12 +628,74 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
                 >
                   <option value="">全部年度</option>
-                  {favoriteYears.map((year) => (
+                  {filterOptions.years.map((year) => (
                     <option key={year} value={year}>
                       {year}年
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">密级</label>
+                  <select
+                    value={advancedSecurity}
+                    onChange={(e) => setAdvancedSecurity(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
+                  >
+                    <option value="">全部密级</option>
+                    {filterOptions.securities.map((security) => (
+                      <option key={security} value={security}>
+                        {security}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">保管期限</label>
+                  <select
+                    value={advancedRetention}
+                    onChange={(e) => setAdvancedRetention(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
+                  >
+                    <option value="">全部期限</option>
+                    {filterOptions.retentions.map((retention) => (
+                      <option key={retention} value={retention}>
+                        {retention}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">档案门类</label>
+                  <select
+                    value={advancedCategory}
+                    onChange={(e) => setAdvancedCategory(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
+                  >
+                    <option value="">全部门类</option>
+                    {filterOptions.categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">全宗号</label>
+                  <select
+                    value={advancedFondsNo}
+                    onChange={(e) => setAdvancedFondsNo(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden"
+                  >
+                    <option value="">全部全宗</option>
+                    {filterOptions.fondsNos.map((fondsNo) => (
+                      <option key={fondsNo} value={fondsNo}>
+                        {fondsNo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
             <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
@@ -611,6 +705,10 @@ export const MyFavoritesView: React.FC<MyFavoritesViewProps> = ({ onShowMessage 
                   setAdvancedTitle('');
                   setAdvancedDocNo('');
                   setAdvancedYear('');
+                  setAdvancedSecurity('');
+                  setAdvancedRetention('');
+                  setAdvancedCategory('');
+                  setAdvancedFondsNo('');
                   setShowAdvancedSearch(false);
                 }}
                 className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50"

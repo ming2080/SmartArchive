@@ -423,6 +423,27 @@ export interface MyFavoriteItem {
   medium: string;           // 档案形态（由载体类型映射）
 }
 
+/** 我的收藏高级检索下拉选项：均由当前收藏列表实际取值推导 */
+export interface MyFavoriteFilterOptions {
+  years: string[];       // 年度，倒序
+  securities: string[];  // 密级，按公开 / 内部 / 秘密 / 机密顺序
+  retentions: string[];  // 保管期限，永久在前、其余按年限倒序
+  categories: string[];  // 档案门类
+  fondsNos: string[];    // 全宗号
+}
+
+/** 我的收藏筛选后汇总：随快速检索与高级检索联动 */
+export interface MyFavoritesSummary {
+  filteredCount: number;    // 筛选后条数
+  totalCount: number;       // 当前收藏总条数
+  classifiedCount: number;  // 筛选后秘密 + 机密条数
+  permanentCount: number;   // 筛选后永久保管条数
+  categoryCount: number;    // 筛选后门类数（去重）
+  fondsCount: number;       // 筛选后全宗数（去重）
+  earliestYear: string;     // 筛选后最早年度，无结果时为 ---
+  latestYear: string;       // 筛选后最晚年度，无结果时为 ---
+}
+
 // 12. 我的 - 个人待办与处理履历（My Account）
 export interface PersonalTask {
   id: string;
