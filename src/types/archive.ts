@@ -151,6 +151,27 @@ export interface RoleLogCount {
   highRiskCount: number; // 其中安全级别为高风险的条数
   warningCount: number; // 其中安全级别为警告的条数
 }
+/** 系统审计筛选下拉选项：全部由审计日志记录推导，不再手写 */
+export interface AuditFilterOptions {
+  roles: Array<SystemAuditRecord['roleType']>;
+  securityLevels: Array<SystemAuditRecord['securityLevel']>;
+  operationTypes: Array<SystemAuditRecord['operationType']>;
+  modules: string[];
+  results: Array<SystemAuditRecord['result']>;
+}
+
+/** 系统审计筛选后汇总：随搜索与各下拉筛选联动 */
+export interface SystemAuditSummary {
+  filteredCount: number;
+  totalCount: number;
+  highRiskCount: number;
+  warningCount: number;
+  failedCount: number;
+  operatorCount: number;
+  moduleCount: number;
+  earliestTime: string;
+  latestTime: string;
+}
 export type ReturnReminderStatusKind = 'today' | 'upcoming' | 'overdue';
 
 export interface ReturnReminderStatus {
