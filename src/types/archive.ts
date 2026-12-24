@@ -764,3 +764,56 @@ export interface ManageSummary {
   volumePageCount: number; // 筛选后案卷总页数
   volumeFileCount: number; // 筛选后案卷卷内文件数
 }
+
+/** 鉴定审批待我审批条目：由共享鉴定记录推导，见 appraisalAnalytics */
+export interface PendingApprovalItem {
+  id: string;
+  status: '鉴定审批中';
+  type: '保管鉴定' | '密级鉴定';
+  applicant: string;
+  result: string;
+  reason: string;
+  applyTime: string;
+}
+
+/** 鉴定审批历史条目 */
+export interface ApprovalHistoryItem {
+  id: string;
+  status: '已处理审批';
+  type: '保管鉴定' | '密级鉴定';
+  applicant: string;
+  result: string;
+  reason: string;
+  applyTime: string;
+  approveTime: string;
+  approveResult: '同意' | '不同意' | string;
+}
+
+/** 鉴定审批筛选条件：申请人关键字与三组下拉，审批结果仅历史页签生效 */
+export interface AppraisalApprovalFilter {
+  applicant: string;
+  type: string;
+  result: string;
+  approveResult: string;
+}
+
+/** 鉴定审批筛选选项：由待审批与历史两份清单合并推导 */
+export interface AppraisalApprovalFilterOptions {
+  types: string[];
+  results: string[];
+  approveResults: string[];
+}
+
+/** 鉴定审批筛选后汇总：随当前页签与全部筛选条件联动 */
+export interface AppraisalApprovalSummary {
+  filteredCount: number;
+  totalCount: number;
+  custodyCount: number;
+  classificationCount: number;
+  applicantCount: number;
+  destroyCount: number;
+  agreedCount: number;
+  rejectedCount: number;
+  earliestTime: string;
+  latestTime: string;
+}

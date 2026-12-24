@@ -12,33 +12,22 @@ import {
   Check,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { AppraisalApprovalFilterBar } from '../components/AppraisalApprovalFilterBar';
+import { AppraisalApprovalSummaryBar } from '../components/AppraisalApprovalSummaryBar';
 import { mockArchiveAppraisals } from '../data/mockData';
 import {
   buildPendingApprovals,
   buildApprovalHistory,
+  deriveApprovalFilterOptions,
+  filterPendingApprovals,
+  filterApprovalHistory,
+  summarizeApprovals,
 } from '../data/appraisalAnalytics';
-
-export interface PendingApprovalItem {
-  id: string;
-  status: '鉴定审批中';
-  type: '保管鉴定' | '密级鉴定';
-  applicant: string;
-  result: string;
-  reason: string;
-  applyTime: string;
-}
-
-export interface ApprovalHistoryItem {
-  id: string;
-  status: '已处理审批';
-  type: '保管鉴定' | '密级鉴定';
-  applicant: string;
-  result: string;
-  reason: string;
-  applyTime: string;
-  approveTime: string;
-  approveResult: '同意' | '不同意' | string;
-}
+import type {
+  PendingApprovalItem,
+  ApprovalHistoryItem,
+  AppraisalApprovalFilter,
+} from '../types/archive';
 
 interface AppraisalApprovalViewProps {
   onShowMessage: (msg: string) => void;
@@ -59,6 +48,31 @@ export const AppraisalApprovalView: React.FC<AppraisalApprovalViewProps> = ({
   // Search Query for Applicant Name
   const [applicantQuery, setApplicantQuery] = useState('');
   const [activeSearchTerm, setActiveSearchTerm] = useState('');
+
+  // 下拉筛选：鉴定类型 / 鉴定结果两页签共用，审批结果仅历史页签生效
+  const [dropdownFilter, setDropdownFilter] = useState<
+    Omit<AppraisalApprovalFilter, 'applicant'>
+  >({ type: '全部类型', result: '全部结果', approveResult: '全部审批结果' });
+
+  const handleDropdownChange = (
+    key: 'type' | 'result' | 'approveResult',
+    value: string,
+  ) => {
+    setDropdownFilter((prev) => ({ ...prev, [key]: value }));
+    setPendingPage(1);
+    setHistoryPage(1);
+  };
+
+  const handleResetDropdowns = () => {
+    setDropdownFilter({
+      type: '全部类型',
+      result: '全部结果',
+      approveResult: '全部审批结果',
+    });
+    setPendingPage(1);
+    setHistoryPage(1);
+    onShowMessage('已清除鉴定审批下拉筛选条件');
+  };
 
   // Main Datasets
   const [pendingList, setPendingList] = useState<PendingApprovalItem[]>(initialPendingList);
@@ -94,24 +108,37 @@ export const AppraisalApprovalView: React.FC<AppraisalApprovalViewProps> = ({
     onShowMessage('已重置搜索条件');
   };
 
-  // Filtered Lists
-  const filteredPendingList = pendingList.filter((item) =>
-    !activeSearchTerm || item.applicant.includes(activeSearchTerm)
-  ).sort((a, b) => (b.applyTime || "").localeCompare(a.applyTime || ""));
+  // 筛选口径统一走 appraisalAnalytics：申请人关键字 + 三组下拉
+  const approvalFilter: AppraisalApprovalFilter = {
+    applicant: activeSearchTerm,
+    ...dropdownFilter,
+  };
+  const filterOptions = deriveApprovalFilterOptions(pendingList, historyList);
+
+  const filteredPendingList = filterPendingApprovals(
+    pendingList,
+    approvalFilter,
+  );
 
   const paginatedPendingList = filteredPendingList.slice(
     (pendingPage - 1) * PAGE_SIZE,
     pendingPage * PAGE_SIZE
   );
 
-  const filteredHistoryList = historyList.filter((item) =>
-    !activeSearchTerm || item.applicant.includes(activeSearchTerm)
-  ).sort((a, b) => (b.applyTime || "").localeCompare(a.applyTime || ""));
+  const filteredHistoryList = filterApprovalHistory(
+    historyList,
+    approvalFilter,
+  );
 
   const paginatedHistoryList = filteredHistoryList.slice(
     (historyPage - 1) * PAGE_SIZE,
     historyPage * PAGE_SIZE
   );
+
+  const activeSummary =
+    activeTab === 'pending'
+      ? summarizeApprovals(filteredPendingList, pendingList.length)
+      : summarizeApprovals(filteredHistoryList, historyList.length);
 
   // Open Approval Modal
   const handleOpenApprovalModal = (item: PendingApprovalItem) => {
@@ -205,6 +232,21 @@ export const AppraisalApprovalView: React.FC<AppraisalApprovalViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* 筛选栏与筛选后汇总：选项由两份清单推导，汇总随筛选联动 */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-200 dark:border-slate-800 p-4">
+        <AppraisalApprovalFilterBar
+          options={filterOptions}
+          filter={approvalFilter}
+          showApproveResult={activeTab === 'history'}
+          onFilterChange={handleDropdownChange}
+          onReset={handleResetDropdowns}
+        />
+      </div>
+      <AppraisalApprovalSummaryBar
+        summary={activeSummary}
+        showApproveResult={activeTab === 'history'}
+      />
 
       {/* Main Content Area */}
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
