@@ -817,3 +817,70 @@ export interface AppraisalApprovalSummary {
   earliestTime: string;
   latestTime: string;
 }
+
+/** 档案鉴定页保管到期条目 */
+export interface ExpirationItem {
+  id: string;
+  status: '待鉴定' | '已延期' | '待销毁';
+  archivedDate: string;
+  retention: '10年' | '30年' | '永久';
+  fondsNo: string;
+  year: number;
+  refCode: string;
+  title: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  folderName: string;
+}
+
+/** 档案鉴定页保管鉴定 / 密级鉴定任务条目 */
+export interface AppraisalTaskItem {
+  id: string;
+  status: '待鉴定' | '审批中' | '已通过' | '被驳回';
+  title: string;
+  applicant: string;
+  applyTime: string;
+  folderName: string;
+  currentSecurity?: string;
+  targetSecurity?: string;
+  currentRetention?: string;
+  targetRetention?: string;
+}
+
+/** 档案鉴定页目录树节点：门类、到期清单实际年度与三页签合计条数均由数据推导 */
+export interface ArchiveAppraisalTreeNode {
+  name: string;
+  years: string[];
+  count: number;
+}
+
+/** 档案鉴定页任务状态计数签 */
+export interface AppraisalStatusPill {
+  label: string;
+  count: number;
+}
+
+/** 保管到期筛选后汇总：随目录、年度与题名检索联动 */
+export interface ExpirationAppraisalSummary {
+  filteredCount: number;
+  totalCount: number;
+  pendingCount: number;
+  extendedCount: number;
+  destroyCount: number;
+  classifiedCount: number;
+  selectedCount: number;
+  earliestYear: string;
+  latestYear: string;
+}
+
+/** 保管 / 密级鉴定筛选后汇总：随目录、状态签与题名检索联动 */
+export interface TaskAppraisalSummary {
+  filteredCount: number;
+  totalCount: number;
+  pendingCount: number;
+  reviewingCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  applicantCount: number;
+  earliestTime: string;
+  latestTime: string;
+}

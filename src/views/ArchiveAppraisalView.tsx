@@ -3,11 +3,7 @@ import {
   Search,
   Printer,
   Download,
-  FolderTree,
   Folder,
-  File,
-  ChevronRight,
-  Building2,
   X,
   CheckCircle2,
   AlertCircle,
@@ -19,39 +15,23 @@ import {
   FileText,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { ArchiveAppraisalDirectoryTree } from '../components/ArchiveAppraisalDirectoryTree';
+import {
+  ExpirationAppraisalSummaryBar,
+  TaskAppraisalSummaryBar,
+} from '../components/ArchiveAppraisalSummaryBar';
+import {
+  deriveAppraisalTree,
+  deriveTaskStatusPills,
+  summarizeAppraisalTasks,
+  summarizeExpiration,
+} from '../data/archiveAppraisalAnalytics';
+import type { AppraisalTaskItem, ExpirationItem } from '../types/archive';
 
 interface ArchiveAppraisalViewProps {
   onSelectRecord: (record: any) => void;
   onShowMessage: (msg: string) => void;
   defaultSubmodule?: 'archive_eval' | 'eval_approve' | 'archive_destroy';
-}
-
-// 1. 保管到期列表数据项接口
-export interface ExpirationItem {
-  id: string;
-  status: '待鉴定' | '已延期' | '待销毁';
-  archivedDate: string;
-  retention: '10年' | '30年' | '永久';
-  fondsNo: string;
-  year: number;
-  refCode: string;
-  title: string;
-  securityLevel: '公开' | '内部' | '秘密' | '机密';
-  folderName: string;
-}
-
-// 2. 保管鉴定 / 密级鉴定 数据项接口
-export interface AppraisalTaskItem {
-  id: string;
-  status: '待鉴定' | '审批中' | '已通过' | '被驳回';
-  title: string;
-  applicant: string;
-  applyTime: string;
-  folderName: string;
-  currentSecurity?: string;
-  targetSecurity?: string;
-  currentRetention?: string;
-  targetRetention?: string;
 }
 
 // 初始保管到期列表 (全量真实近期数据 - 30条)
@@ -1422,90 +1402,29 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
 
   const hasActiveTreeFilter = selectedFolder !== '全部目录' || selectedYear !== '全部年份';
 
+  // 目录树、状态计数签与筛选后汇总均由三份清单推导
+  const appraisalTree = deriveAppraisalTree(expirationList, retentionTasks, securityTasks);
+  const retentionPills = deriveTaskStatusPills(retentionTasks);
+  const securityPills = deriveTaskStatusPills(securityTasks);
+  const expirationSummary = summarizeExpiration(
+    filteredExpList,
+    expirationList.length,
+    selectedExpIds.length
+  );
+  const retentionSummary = summarizeAppraisalTasks(filteredRetentionList, retentionTasks.length);
+  const securitySummary = summarizeAppraisalTasks(filteredSecurityList, securityTasks.length);
+
   return (
     <div className="flex flex-col lg:flex-row gap-5 animate-in fade-in duration-300">
-      {/* LEFT SIDEBAR: 档案目录树 */}
+      {/* LEFT SIDEBAR: 档案目录树（门类、年度与条数由三份清单推导） */}
       <div className="w-full lg:w-64 space-y-4 shrink-0">
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <FolderTree className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              <span>档案目录树</span>
-            </h3>
-            <span className="text-[10px] font-mono text-slate-400">0110全宗</span>
-          </div>
-
-          <div className="space-y-1 text-xs font-mono">
-            {/* Root Org Node */}
-            <button
-              onClick={() => handleResetTree()}
-              className={`w-full flex items-center gap-1.5 text-left py-1.5 px-2 rounded transition-colors ${
-                selectedFolder === '全部目录'
-                  ? 'bg-purple-600 text-white font-bold'
-                  : 'text-slate-800 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Building2 className={`w-4 h-4 ${selectedFolder === '全部目录' ? 'text-white' : 'text-amber-500'}`} />
-              <span className="truncate">成都市住房和城乡建设局</span>
-            </button>
-
-            {/* Folder Tree Items */}
-            <div className="pl-3 space-y-1 border-l-2 border-slate-200 dark:border-slate-800 ml-2 pt-1">
-              {[
-                { name: '文书档案', years: ['2026年', '2025年', '2021年', '2016年'] },
-                { name: '会计档案', years: ['2026年', '2021年'] },
-                { name: '基建档案', years: ['2026年', '2021年', '2016年'] },
-                { name: '设备档案', years: ['2026年', '2021年', '2016年'] },
-                { name: '照片档案', years: ['2025年', '2016年'] },
-                { name: '声像档案', years: ['2026年', '2021年'] },
-                { name: '实物档案', years: ['2025年', '2021年'] },
-              ].map((cat) => {
-                const isSelectedFolder = selectedFolder === cat.name;
-                return (
-                  <div key={cat.name} className="space-y-0.5">
-                    <button
-                      onClick={() => handleSelectFolder(cat.name)}
-                      className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-left transition-colors ${
-                        isSelectedFolder
-                          ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-bold border-l-2 border-purple-600'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 truncate">
-                        <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        <span className="truncate">{cat.name}</span>
-                      </div>
-                      <ChevronRight className={`w-3 h-3 text-slate-400 transition-transform ${isSelectedFolder ? 'rotate-90' : ''}`} />
-                    </button>
-
-                    {/* Sub-years */}
-                    {isSelectedFolder && (
-                      <div className="pl-5 space-y-0.5 border-l border-purple-200 dark:border-purple-900 ml-2 py-0.5">
-                        {cat.years.map((y) => {
-                          const isSelectedYear = selectedYear === y;
-                          return (
-                            <button
-                              key={y}
-                              onClick={() => handleSelectFolder(cat.name, y)}
-                              className={`w-full flex items-center gap-1.5 py-1 px-2 text-[11px] rounded transition-colors text-left ${
-                                isSelectedYear
-                                  ? 'bg-purple-600 text-white font-bold'
-                                  : 'text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-slate-100'
-                              }`}
-                            >
-                              <File className="w-3 h-3 shrink-0" />
-                              <span>{y}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <ArchiveAppraisalDirectoryTree
+          nodes={appraisalTree}
+          selectedFolder={selectedFolder}
+          selectedYear={selectedYear}
+          onReset={handleResetTree}
+          onSelectFolder={handleSelectFolder}
+        />
       </div>
 
       {/* RIGHT WORKSPACE */}
@@ -1637,6 +1556,8 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
                 </button>
               </div>
             </div>
+
+            <ExpirationAppraisalSummaryBar summary={expirationSummary} />
 
             {/* Table Matching Screenshot 1 & 2 */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-x-auto">
@@ -1774,13 +1695,7 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-wrap items-center justify-between gap-3">
               {/* Pills */}
               <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { label: '全量', count: retentionTasks.length },
-                  { label: '待鉴定', count: retentionTasks.filter((t) => t.status === '待鉴定').length },
-                  { label: '审批中', count: retentionTasks.filter((t) => t.status === '审批中').length },
-                  { label: '已通过', count: retentionTasks.filter((t) => t.status === '已通过').length },
-                  { label: '被驳回', count: retentionTasks.filter((t) => t.status === '被驳回').length },
-                ].map((pill) => {
+                {retentionPills.map((pill) => {
                   const isActive = taskStatusPill === pill.label;
                   return (
                     <button
@@ -1825,6 +1740,8 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
                 </button>
               </div>
             </div>
+
+            <TaskAppraisalSummaryBar summary={retentionSummary} />
 
             {/* Table Matching Screenshot 3 */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-x-auto">
@@ -1912,13 +1829,7 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex flex-wrap items-center justify-between gap-3">
               {/* Pills */}
               <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { label: '全量', count: securityTasks.length },
-                  { label: '待鉴定', count: securityTasks.filter((t) => t.status === '待鉴定').length },
-                  { label: '审批中', count: securityTasks.filter((t) => t.status === '审批中').length },
-                  { label: '已通过', count: securityTasks.filter((t) => t.status === '已通过').length },
-                  { label: '被驳回', count: securityTasks.filter((t) => t.status === '被驳回').length },
-                ].map((pill) => {
+                {securityPills.map((pill) => {
                   const isActive = taskStatusPill === pill.label;
                   return (
                     <button
@@ -1963,6 +1874,8 @@ export const ArchiveAppraisalView: React.FC<ArchiveAppraisalViewProps> = ({
                 </button>
               </div>
             </div>
+
+            <TaskAppraisalSummaryBar summary={securitySummary} />
 
             {/* Table Matching Screenshot 4 (Order: 序号 | 档案状态 | 申请人 | 申请时间 | 题名 | 操作) */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-x-auto">
