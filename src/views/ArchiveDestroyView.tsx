@@ -19,7 +19,13 @@ import {
   Building2,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
-import { buildDestroyDirectoryTree } from '../data/destroyAnalytics';
+import {
+  buildDestroyDirectoryTree,
+  buildDestroyFilterOptions,
+  buildDestroySummary,
+} from '../data/destroyAnalytics';
+import { DestroyFilterBar } from '../components/DestroyFilterBar';
+import { DestroySummaryBar } from '../components/DestroySummaryBar';
 
 export interface PendingDestroyItem {
   id: string;
@@ -487,6 +493,9 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
   // Title Search Query
   const [titleQuery, setTitleQuery] = useState('');
 
+  // Security Level Filter（选项由待销毁与已销毁两表推导）
+  const [securityLevel, setSecurityLevel] = useState<string>('全部');
+
   // Main Datasets
   const [pendingList, setPendingList] = useState<PendingDestroyItem[]>(initialPendingDestroyList);
   const [historyList, setHistoryList] = useState<DestroyHistoryItem[]>(initialDestroyHistoryList);
@@ -532,6 +541,7 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
     setSelectedFolder('全部目录');
     setSelectedYear('全部年份');
     setTitleQuery('');
+    setSecurityLevel('全部');
     setCurrentPendingPage(1);
     setCurrentHistoryPage(1);
     onShowMessage('已重置目录筛选，展示全量档案销毁数据');
@@ -548,7 +558,9 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
         item.title.toLowerCase().includes(titleQuery.toLowerCase()) ||
         item.refCode.toLowerCase().includes(titleQuery.toLowerCase()) ||
         item.docNo.toLowerCase().includes(titleQuery.toLowerCase());
-      return matchesFolder && matchesYear && matchesTitle;
+      const matchesSecurity =
+        securityLevel === '全部' || item.securityLevel === securityLevel;
+      return matchesFolder && matchesYear && matchesTitle && matchesSecurity;
     })
     .sort((a, b) => (b.archivedDate || '').localeCompare(a.archivedDate || ''));
 
@@ -568,7 +580,9 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
         item.title.toLowerCase().includes(titleQuery.toLowerCase()) ||
         item.refCode.toLowerCase().includes(titleQuery.toLowerCase()) ||
         item.docNo.toLowerCase().includes(titleQuery.toLowerCase());
-      return matchesFolder && matchesYear && matchesTitle;
+      const matchesSecurity =
+        securityLevel === '全部' || item.securityLevel === securityLevel;
+      return matchesFolder && matchesYear && matchesTitle && matchesSecurity;
     })
     .sort((a, b) => (b.destroyDate || '').localeCompare(a.destroyDate || ''));
 
@@ -627,6 +641,20 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
     [pendingList, historyList],
   );
   const destroyTotalCount = directoryTree.reduce((sum, folder) => sum + folder.total, 0);
+
+  // 筛选选项与汇总：由待销毁与已销毁两表推导，随筛选与销毁流转联动
+  const destroyFilterOptions = useMemo(
+    () => buildDestroyFilterOptions([...pendingList, ...historyList]),
+    [pendingList, historyList],
+  );
+  const pendingSummary = useMemo(
+    () => buildDestroySummary(filteredPendingList, pendingList.length),
+    [filteredPendingList, pendingList.length],
+  );
+  const historySummary = useMemo(
+    () => buildDestroySummary(filteredHistoryList, historyList.length),
+    [filteredHistoryList, historyList.length],
+  );
 
   const hasActiveTreeFilter = selectedFolder !== '全部目录' || selectedYear !== '全部年份';
 
@@ -853,6 +881,21 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
 
               {/* Right Search Input matching screenshot */}
               <div className="flex items-center gap-2">
+                <DestroyFilterBar
+                  options={destroyFilterOptions}
+                  securityLevel={securityLevel}
+                  year={selectedYear}
+                  onSecurityLevelChange={(value) => {
+                    setSecurityLevel(value);
+                    setCurrentPendingPage(1);
+                    setCurrentHistoryPage(1);
+                  }}
+                  onYearChange={(value) => {
+                    setSelectedYear(value);
+                    setCurrentPendingPage(1);
+                    setCurrentHistoryPage(1);
+                  }}
+                />
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   题名:
                 </span>
@@ -885,6 +928,11 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
             {/* TAB CONTENT 1: 待办销毁 */}
             {activeTab === 'pending' && (
               <div className="p-4 space-y-3">
+                <DestroySummaryBar
+                  summary={pendingSummary}
+                  selectedCount={selectedPendingIds.length}
+                  tabLabel="待办销毁"
+                />
                 <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
                   <table className="w-full text-left border-collapse text-xs text-slate-600 dark:text-slate-300">
                     <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">
@@ -1009,6 +1057,11 @@ export const ArchiveDestroyView: React.FC<ArchiveDestroyViewProps> = ({
             {/* TAB CONTENT 2: 历史销毁 */}
             {activeTab === 'history' && (
               <div className="p-4 space-y-3">
+                <DestroySummaryBar
+                  summary={historySummary}
+                  selectedCount={selectedHistoryIds.length}
+                  tabLabel="历史销毁"
+                />
                 <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
                   <table className="w-full text-left border-collapse text-xs text-slate-600 dark:text-slate-300">
                     <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">

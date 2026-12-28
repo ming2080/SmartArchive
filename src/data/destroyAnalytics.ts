@@ -1,6 +1,8 @@
 import type {
   DestroyDirectoryTreeNode,
   DestroyDirectoryTreeYear,
+  DestroyFilterOptions,
+  DestroySummary,
 } from '../types/archive';
 
 /** 销毁目录树原始记录：只需目录名与年份 */
@@ -42,4 +44,56 @@ export function buildDestroyDirectoryTree(
       years,
     };
   });
+}
+
+/** 销毁筛选原始记录：只需密级、目录与年份 */
+export interface DestroyFilterSourceItem {
+  securityLevel: string;
+  folderName: string;
+  year: number;
+}
+
+const SECURITY_LEVEL_ORDER = ['公开', '内部', '秘密', '机密'];
+
+/**
+ * 档案销毁筛选选项数据驱动：密级与年度选项由待销毁与已销毁
+ * 两表合并推导，只展示实际出现的值；销毁流转后选项随之联动。
+ */
+export function buildDestroyFilterOptions(
+  items: DestroyFilterSourceItem[],
+): DestroyFilterOptions {
+  const levels = new Set(items.map((item) => item.securityLevel));
+  const years = new Set(items.map((item) => item.year));
+  return {
+    securityLevels: SECURITY_LEVEL_ORDER.filter((level) => levels.has(level)),
+    years: [...years].sort((a, b) => b - a),
+  };
+}
+
+/**
+ * 档案销毁筛选后汇总：条数、内部及以上密级、目录去重数与
+ * 年度区间全部由筛选后列表一次遍历推导。
+ */
+export function buildDestroySummary(
+  filtered: DestroyFilterSourceItem[],
+  totalCount: number,
+): DestroySummary {
+  const folders = new Set<string>();
+  let internalOrAboveCount = 0;
+  let earliestYear = 0;
+  let latestYear = 0;
+  for (const item of filtered) {
+    folders.add(item.folderName);
+    if (item.securityLevel !== '公开') internalOrAboveCount += 1;
+    if (earliestYear === 0 || item.year < earliestYear) earliestYear = item.year;
+    if (item.year > latestYear) latestYear = item.year;
+  }
+  return {
+    filteredCount: filtered.length,
+    totalCount,
+    internalOrAboveCount,
+    folderCount: folders.size,
+    earliestYear,
+    latestYear,
+  };
 }

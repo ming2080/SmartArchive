@@ -554,6 +554,22 @@ export interface DestroyDirectoryTreeNode {
   years: DestroyDirectoryTreeYear[]; // 年份节点，年份降序
 }
 
+// 15b. 档案销毁 - 筛选下拉选项（由待销毁与已销毁记录推导）
+export interface DestroyFilterOptions {
+  securityLevels: string[];   // 密级选项（实际出现的，按公开到机密排序）
+  years: number[];            // 年度选项（降序，与目录树年份共用同一状态）
+}
+
+// 15c. 档案销毁 - 筛选后汇总（随目录、年度、密级与题名筛选联动）
+export interface DestroySummary {
+  filteredCount: number;      // 当前页签筛选后条数
+  totalCount: number;         // 当前页签总条数
+  internalOrAboveCount: number; // 其中内部及以上密级条数
+  folderCount: number;        // 目录去重数
+  earliestYear: number;       // 最早年度（无结果时为 0）
+  latestYear: number;         // 最晚年度（无结果时为 0）
+}
+
 // 16. 专题编研 - 左侧专题树年份节点（由专题编研记录推导）
 export interface ResearchTreeYear {
   label: string;            // 年份显示，如 2026年
