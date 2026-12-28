@@ -1,7 +1,10 @@
 import type {
   ArchiveCatalogRecord,
+  CatalogCategoryCount,
+  CatalogFilterOptions,
   CatalogFondsOption,
   CatalogSearchItem,
+  CatalogSummary,
 } from '../types/archive';
 import { categoryOf } from './borrowAnalytics';
 
@@ -84,4 +87,55 @@ export function buildCatalogSearchDataset(
       author: item.author,
       creationDate: item.creationTime,
     }));
+}
+
+const SECURITY_ORDER = ['公开', '内部', '秘密', '机密'];
+const RETENTION_ORDER = ['永久', '30年', '10年'];
+
+/** 结果页筛选下拉选项：密级、保管期限按固定序只列数据集中实际出现的，年度降序 */
+export function buildCatalogFilterOptions(
+  dataset: CatalogSearchItem[],
+): CatalogFilterOptions {
+  return {
+    securityLevels: SECURITY_ORDER.filter((level) =>
+      dataset.some((item) => item.securityLevel === level),
+    ),
+    retentionPeriods: RETENTION_ORDER.filter((period) =>
+      dataset.some((item) => item.retentionPeriod === period),
+    ),
+    years: Array.from(new Set(dataset.map((item) => item.year))).sort(
+      (a, b) => b - a,
+    ),
+  };
+}
+
+/** 门类筛选签条数：入参为已按关键词、密级、保管期限与年度筛选的条目 */
+export function buildCatalogCategoryCounts(
+  items: CatalogSearchItem[],
+): CatalogCategoryCount[] {
+  return CATALOG_CATEGORIES.map((category) => ({
+    category,
+    count: items.filter((item) => item.category === category).length,
+  }));
+}
+
+/** 筛选后汇总：涉密、永久保管、门类与责任者去重数、年度区间随筛选联动 */
+export function buildCatalogSummary(
+  filtered: CatalogSearchItem[],
+  totalCount: number,
+): CatalogSummary {
+  const years = filtered.map((item) => item.year);
+  return {
+    filteredCount: filtered.length,
+    totalCount,
+    classifiedCount: filtered.filter(
+      (item) => item.securityLevel === '秘密' || item.securityLevel === '机密',
+    ).length,
+    permanentCount: filtered.filter((item) => item.retentionPeriod === '永久')
+      .length,
+    categoryCount: new Set(filtered.map((item) => item.category)).size,
+    authorCount: new Set(filtered.map((item) => item.author)).size,
+    earliestYear: years.length ? Math.min(...years) : 0,
+    latestYear: years.length ? Math.max(...years) : 0,
+  };
 }

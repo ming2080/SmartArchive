@@ -15,11 +15,15 @@ import {
   Building2,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
+import { CatalogFilterBar } from '../components/CatalogFilterBar';
+import { CatalogSummaryBar } from '../components/CatalogSummaryBar';
 import { mockArchiveCatalogs } from '../data/mockData';
 import {
-  CATALOG_CATEGORIES,
   CATALOG_FONDS_OPTIONS,
+  buildCatalogCategoryCounts,
+  buildCatalogFilterOptions,
   buildCatalogSearchDataset,
+  buildCatalogSummary,
   buildInitialSearchHistory,
 } from '../data/catalogAnalytics';
 import type { CatalogSearchItem } from '../types/archive';
@@ -51,6 +55,12 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
 
   // Category Filter Tabs（门类与借阅统计、我的收藏同一档号中段映射）
   const [activeMainCategory, setActiveMainCategory] = useState<string>('文书档案');
+
+  // 结果页密级、保管期限与年度筛选（下拉选项由检索数据集推导）
+  const [securityFilter, setSecurityFilter] = useState<string>('全部');
+  const [retentionFilter, setRetentionFilter] = useState<string>('全部');
+  const [yearFilter, setYearFilter] = useState<string>('全部');
+  const catalogFilterOptions = buildCatalogFilterOptions(catalogSearchDataset);
 
   // Multi-selection state
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -85,8 +95,8 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
     onShowMessage(`条目检索成功，已查找到相关结果`);
   };
 
-  // Filter dataset for result view
-  const filteredDataset = catalogSearchDataset.filter((item) => {
+  // 先按关键词、密级、保管期限与年度过滤（门类签条数由此推导），再按门类过滤
+  const baseFilteredDataset = catalogSearchDataset.filter((item) => {
     // Keyword match
     const keywordsArr = searchKeywords
       .split(/[,，\s]+/)
@@ -103,15 +113,32 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
           item.year.toString().includes(kw)
       );
 
-    // Main category filter
-    const matchesMainCat =
-      activeMainCategory === '全部' || item.category === activeMainCategory;
+    const matchesSecurity =
+      securityFilter === '全部' || item.securityLevel === securityFilter;
+    const matchesRetention =
+      retentionFilter === '全部' || item.retentionPeriod === retentionFilter;
+    const matchesYear =
+      yearFilter === '全部' || item.year === Number(yearFilter);
 
-    return matchesKeyword && matchesMainCat;
-  }).sort((a, b) => (b.creationDate || "").localeCompare(a.creationDate || ""));
+    return matchesKeyword && matchesSecurity && matchesRetention && matchesYear;
+  });
+
+  const catalogCategoryCounts = buildCatalogCategoryCounts(baseFilteredDataset);
+
+  const filteredDataset = baseFilteredDataset
+    .filter(
+      (item) =>
+        activeMainCategory === '全部' || item.category === activeMainCategory,
+    )
+    .sort((a, b) => (b.creationDate || '').localeCompare(a.creationDate || ''));
 
   // Sort descending by creation date/year
   const sortedDataset = [...filteredDataset].sort((a, b) => b.year - a.year);
+
+  const catalogSummary = buildCatalogSummary(
+    filteredDataset,
+    catalogSearchDataset.length,
+  );
 
   // Paginated dataset (exactly 10 per page)
   const paginatedDataset = sortedDataset.slice(
@@ -394,7 +421,7 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
 
           {/* Primary Category Filter Tabs */}
           <div className="border-b border-slate-200 dark:border-slate-800 flex items-center gap-8 text-xs font-semibold overflow-x-auto">
-            {CATALOG_CATEGORIES.map((category) => (
+            {catalogCategoryCounts.map(({ category, count }) => (
               <button
                 key={category}
                 onClick={() => {
@@ -407,10 +434,41 @@ export const ArchiveCatalogView: React.FC<ArchiveCatalogViewProps> = ({
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
                 }`}
               >
-                {category}
+                {category} ({count})
               </button>
             ))}
           </div>
+
+          <CatalogFilterBar
+            options={catalogFilterOptions}
+            securityLevel={securityFilter}
+            retentionPeriod={retentionFilter}
+            year={yearFilter}
+            onSecurityLevelChange={(value) => {
+              setSecurityFilter(value);
+              setCurrentPage(1);
+            }}
+            onRetentionPeriodChange={(value) => {
+              setRetentionFilter(value);
+              setCurrentPage(1);
+            }}
+            onYearChange={(value) => {
+              setYearFilter(value);
+              setCurrentPage(1);
+            }}
+            onReset={() => {
+              setSecurityFilter('全部');
+              setRetentionFilter('全部');
+              setYearFilter('全部');
+              setCurrentPage(1);
+            }}
+          />
+
+          <CatalogSummaryBar
+            summary={catalogSummary}
+            selectedCount={selectedIds.length}
+            favoriteCount={favoriteIds.length}
+          />
 
           {/* Action Toolbar */}
           <div className="flex flex-wrap items-center gap-2">

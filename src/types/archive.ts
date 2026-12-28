@@ -515,6 +515,31 @@ export interface CatalogFondsOption {
   label: string;            // 下拉显示（含全宗号，如 成都市交通运输局全宗 (F012)）
 }
 
+// 13c. 条目检索 - 结果页筛选下拉选项（由检索数据集推导）
+export interface CatalogFilterOptions {
+  securityLevels: string[];   // 密级选项（公开 / 内部 / 秘密 / 机密中实际出现的）
+  retentionPeriods: string[]; // 保管期限选项（永久 / 30年 / 10年中实际出现的）
+  years: number[];            // 年度选项（降序）
+}
+
+// 13d. 条目检索 - 门类筛选签条数（随关键词与其余筛选联动）
+export interface CatalogCategoryCount {
+  category: string;           // 档案门类
+  count: number;              // 当前其余筛选下该门类条数
+}
+
+// 13e. 条目检索 - 筛选后汇总（随门类、密级、保管期限与年度筛选联动）
+export interface CatalogSummary {
+  filteredCount: number;      // 筛选后条数
+  totalCount: number;         // 检索数据集总条数
+  classifiedCount: number;    // 其中秘密 / 机密条数
+  permanentCount: number;     // 其中永久保管条数
+  categoryCount: number;      // 门类去重数
+  authorCount: number;        // 责任者去重数
+  earliestYear: number;       // 最早年度（无结果时为 0）
+  latestYear: number;         // 最晚年度（无结果时为 0）
+}
+
 // 14. 档案销毁 - 目录树年份节点（由待销毁与已销毁记录推导）
 export interface DestroyDirectoryTreeYear {
   label: string;            // 年份显示，如 2026年
