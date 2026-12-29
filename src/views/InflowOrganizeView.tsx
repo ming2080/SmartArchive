@@ -39,6 +39,14 @@ import {
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
 import { ModalDetail } from '../components/ModalDetail';
+import { OrganizeFilterBar } from '../components/OrganizeFilterBar';
+import { OrganizeSummaryBar } from '../components/OrganizeSummaryBar';
+import {
+  buildOrganizeCategories,
+  buildOrganizeDirectoryTree,
+  buildOrganizeFilterOptions,
+  buildOrganizeSummary,
+} from '../data/organizeAnalytics';
 
 interface InflowOrganizeViewProps {
   onSelectRecord?: (record: any) => void;
@@ -361,6 +369,10 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
   const [selectedFolder, setSelectedFolder] = useState<string>('全部目录');
   const [selectedYear, setSelectedYear] = useState<string>('全部年份');
   const [selectedCategory, setSelectedCategory] = useState<string>('全部分类');
+  const [selectedStatus, setSelectedStatus] = useState<string>('全部');
+  const [selectedSource, setSelectedSource] = useState<string>('全部');
+  const [selectedSecurity, setSelectedSecurity] = useState<string>('全部');
+  const [selectedRetention, setSelectedRetention] = useState<string>('全部');
 
   // Checkbox Selections
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
@@ -486,11 +498,29 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
     setSelectedFolder('全部目录');
     setSelectedYear('全部年份');
     setSelectedCategory('全部分类');
+    setSelectedStatus('全部');
+    setSelectedSource('全部');
+    setSelectedSecurity('全部');
+    setSelectedRetention('全部');
     setTitleSearch('');
     setCurrentFilePage(1);
     setCurrentVolumePage(1);
     onShowMessage('已重置所有筛选条件，展示全部档案数据');
   };
+
+  // 切换页签：状态与来源取值两表不同，重置这两项，密级与期限共用保留
+  const handleTabChange = (tab: 'files' | 'volumes') => {
+    setActiveTab(tab);
+    setSelectedStatus('全部');
+    setSelectedSource('全部');
+  };
+
+  const handleDropdownChange =
+    (setter: (value: string) => void) => (value: string) => {
+      setter(value);
+      setCurrentFilePage(1);
+      setCurrentVolumePage(1);
+    };
 
   // Open Detail Modal
   const handleOpenDetail = (record: any) => {
@@ -729,6 +759,12 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
       item.className.includes(cleanCategory) ||
       cleanCategory.includes(item.className);
 
+    const matchesDropdowns =
+      (selectedStatus === '全部' || item.status === selectedStatus) &&
+      (selectedSource === '全部' || item.source === selectedSource) &&
+      (selectedSecurity === '全部' || item.securityLevel === selectedSecurity) &&
+      (selectedRetention === '全部' || item.retention === selectedRetention);
+
     const matchesSearch =
       !titleSearch ||
       item.title.toLowerCase().includes(titleSearch.toLowerCase()) ||
@@ -736,7 +772,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
       item.author.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.docNo.toLowerCase().includes(titleSearch.toLowerCase());
 
-    return matchesFolder && matchesYear && matchesCategory && matchesSearch;
+    return matchesFolder && matchesYear && matchesCategory && matchesDropdowns && matchesSearch;
   }).sort((a, b) => (b.archivedDate || b.writtenDate || "").localeCompare(a.archivedDate || a.writtenDate || ""));
 
   const paginatedFiles = filteredFiles.slice(
@@ -757,13 +793,19 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
       item.className.includes(cleanCategory) ||
       cleanCategory.includes(item.className);
 
+    const matchesDropdowns =
+      (selectedStatus === '全部' || item.status === selectedStatus) &&
+      (selectedSource === '全部' || item.source === selectedSource) &&
+      (selectedSecurity === '全部' || item.securityLevel === selectedSecurity) &&
+      (selectedRetention === '全部' || item.retention === selectedRetention);
+
     const matchesSearch =
       !titleSearch ||
       item.title.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.refCode.toLowerCase().includes(titleSearch.toLowerCase()) ||
       item.orgUnit.toLowerCase().includes(titleSearch.toLowerCase());
 
-    return matchesFolder && matchesYear && matchesCategory && matchesSearch;
+    return matchesFolder && matchesYear && matchesCategory && matchesDropdowns && matchesSearch;
   }).sort((a, b) => (b.archivedDate || b.dateRange || "").localeCompare(a.archivedDate || a.dateRange || ""));
 
   const paginatedVolumes = filteredVolumes.slice(
@@ -787,7 +829,22 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
     selectedFolder !== '全部目录' ||
     selectedYear !== '全部年份' ||
     selectedCategory !== '全部分类' ||
+    selectedStatus !== '全部' ||
+    selectedSource !== '全部' ||
+    selectedSecurity !== '全部' ||
+    selectedRetention !== '全部' ||
     titleSearch !== '';
+
+  // 目录树与分类表由文件与案卷两表合并推导，条数随新增/删除联动
+  const organizeTree = buildOrganizeDirectoryTree([...fileList, ...volumeList]);
+  const organizeCategories = buildOrganizeCategories([...fileList, ...volumeList]);
+  const organizeOptions = buildOrganizeFilterOptions(
+    activeTab === 'files' ? fileList : volumeList,
+  );
+  const organizeSummary = buildOrganizeSummary(
+    activeTab === 'files' ? filteredFiles : filteredVolumes,
+    activeTab === 'files' ? fileList.length : volumeList.length,
+  );
 
   const getFileStatusBadge = (status: OrganizeFileItem['status']) => {
     switch (status) {
@@ -881,15 +938,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
 
             {/* Folder Tree Nodes */}
             <div className="pl-3 space-y-1 border-l-2 border-slate-200 dark:border-slate-800 ml-2 pt-1">
-              {[
-                { name: '文书档案', years: ['2026年', '2025年'] },
-                { name: '会计档案', years: ['2026年'] },
-                { name: '基建档案', years: ['2026年'] },
-                { name: '设备档案', years: ['2026年'] },
-                { name: '照片档案', years: ['2025年'] },
-                { name: '声像档案', years: ['2026年', '2025年'] },
-                { name: '实物档案', years: ['2025年'] },
-              ].map((cat) => {
+              {organizeTree.map((cat) => {
                 const isSelectedFolder = selectedFolder === cat.name;
                 return (
                   <div key={cat.name} className="space-y-0.5">
@@ -904,6 +953,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
                       <div className="flex items-center gap-1.5 truncate">
                         <Folder className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         <span className="truncate">{cat.name}</span>
+                        <span className="text-[10px] text-slate-400">({cat.total})</span>
                       </div>
                       <ChevronRight
                         className={`w-3 h-3 text-slate-400 transition-transform ${
@@ -915,11 +965,11 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
                     {isSelectedFolder && (
                       <div className="pl-5 space-y-0.5 border-l border-blue-200 dark:border-blue-900 ml-2 py-0.5">
                         {cat.years.map((y) => {
-                          const isSelectedYear = selectedYear === y;
+                          const isSelectedYear = selectedYear === y.label;
                           return (
                             <button
-                              key={y}
-                              onClick={() => handleSelectFolder(cat.name, y)}
+                              key={y.label}
+                              onClick={() => handleSelectFolder(cat.name, y.label)}
                               className={`w-full flex items-center gap-1.5 py-1 px-2 text-[11px] rounded transition-colors text-left ${
                                 isSelectedYear
                                   ? 'bg-blue-600 text-white font-bold'
@@ -927,7 +977,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
                               }`}
                             >
                               <File className="w-3 h-3 shrink-0" />
-                              <span>{y}</span>
+                              <span>{y.label} ({y.count})</span>
                             </button>
                           );
                         })}
@@ -950,27 +1000,20 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
           </div>
 
           <div className="space-y-1 text-xs font-mono">
-            {[
-              '全部分类',
-              '党群工作（党务信息）',
-              '行政管理',
-              '经营管理',
-              '生产技术管理（技术文件）',
-              '财务审计',
-              '人力资源管理',
-            ].map((cls) => {
-              const isSelected = selectedCategory === cls;
+            {[{ name: '全部分类', count: fileList.length + volumeList.length }, ...organizeCategories].map((cls) => {
+              const isSelected = selectedCategory === cls.name;
               return (
                 <button
-                  key={cls}
-                  onClick={() => handleSelectCategory(cls)}
-                  className={`w-full text-left px-2 py-1.5 rounded transition-colors ${
+                  key={cls.name}
+                  onClick={() => handleSelectCategory(cls.name)}
+                  className={`w-full text-left px-2 py-1.5 rounded transition-colors flex items-center justify-between ${
                     isSelected
                       ? 'bg-indigo-600 text-white font-bold shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {cls}
+                  <span>{cls.name}</span>
+                  <span className="text-[10px] opacity-70">({cls.count})</span>
                 </button>
               );
             })}
@@ -994,6 +1037,21 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
               <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-semibold text-[11px]">
                 分类: {selectedCategory}
               </span>
+              {[
+                ['状态', selectedStatus],
+                ['来源', selectedSource],
+                ['密级', selectedSecurity],
+                ['期限', selectedRetention],
+              ]
+                .filter(([, value]) => value !== '全部')
+                .map(([label, value]) => (
+                  <span
+                    key={label}
+                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 font-semibold text-[11px]"
+                  >
+                    {label}: {value}
+                  </span>
+                ))}
               <span className="text-slate-500 text-[11px]">
                 (匹配到 {activeTab === 'files' ? filteredFiles.length : filteredVolumes.length} 条)
               </span>
@@ -1013,7 +1071,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
         <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setActiveTab('files')}
+              onClick={() => handleTabChange('files')}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'files'
                   ? 'bg-blue-600 text-white shadow-xs'
@@ -1023,7 +1081,7 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
               文件列表 ({filteredFiles.length})
             </button>
             <button
-              onClick={() => setActiveTab('volumes')}
+              onClick={() => handleTabChange('volumes')}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 activeTab === 'volumes'
                   ? 'bg-blue-600 text-white shadow-xs'
@@ -1038,6 +1096,26 @@ export const InflowOrganizeView: React.FC<InflowOrganizeViewProps> = ({
             已勾选 <span className="font-bold text-blue-600">{activeTab === 'files' ? selectedFileIds.length : selectedVolumeIds.length}</span> 项
           </div>
         </div>
+
+        <OrganizeFilterBar
+          options={organizeOptions}
+          status={selectedStatus}
+          source={selectedSource}
+          securityLevel={selectedSecurity}
+          retention={selectedRetention}
+          onStatusChange={handleDropdownChange(setSelectedStatus)}
+          onSourceChange={handleDropdownChange(setSelectedSource)}
+          onSecurityLevelChange={handleDropdownChange(setSelectedSecurity)}
+          onRetentionChange={handleDropdownChange(setSelectedRetention)}
+        />
+
+        <OrganizeSummaryBar
+          summary={organizeSummary}
+          selectedCount={
+            activeTab === 'files' ? selectedFileIds.length : selectedVolumeIds.length
+          }
+          tabLabel={activeTab === 'files' ? '文件列表' : '案卷列表'}
+        />
 
         {/* Action Toolbar */}
         {activeTab === 'files' ? (

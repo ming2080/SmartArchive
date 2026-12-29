@@ -925,3 +925,41 @@ export interface TaskAppraisalSummary {
   earliestTime: string;
   latestTime: string;
 }
+
+/** 档案整理页目录树年份节点：由文件与案卷清单实际年度推导 */
+export interface OrganizeTreeYear {
+  label: string;
+  count: number;
+}
+
+/** 档案整理页目录树节点：目录、年度与条数由文件与案卷清单推导 */
+export interface OrganizeTreeNode {
+  name: string;
+  total: number;
+  years: OrganizeTreeYear[];
+}
+
+/** 档案整理页分类表节点：分类与条数由文件与案卷清单推导 */
+export interface OrganizeCategoryNode {
+  name: string;
+  count: number;
+}
+
+/** 档案整理页筛选下拉选项：由当前页签清单实际出现的值推导 */
+export interface OrganizeFilterOptions {
+  statuses: string[];
+  sources: string[];
+  securityLevels: string[];
+  retentions: string[];
+}
+
+/** 档案整理页筛选后汇总：随目录、分类、四项下拉与题名检索联动 */
+export interface OrganizeSummary {
+  filteredCount: number;
+  totalCount: number;
+  organizingCount: number;
+  archivedCount: number;
+  internalOrAboveCount: number;
+  folderCount: number;
+  categoryCount: number;
+}
