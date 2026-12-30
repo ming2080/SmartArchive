@@ -624,6 +624,51 @@ export interface ResearchTreeTopic {
   years: ResearchTreeYear[]; // 年份节点，年份降序
 }
 
+// 17b. 专题编研 - 编研档案条目（原定义在页面内，迁入类型层与筛选/汇总共用）
+export interface TopicArchiveItem {
+  id: string;
+  status: '正式库';
+  publishStatus: '已发布' | '未发布';
+  topic: '大事记' | '重点项目' | '机构沿革';
+  year: number;
+  refCode: string;
+  title: string;
+  securityLevel: '公开' | '内部' | '秘密' | '机密';
+  retention: '10年' | '30年' | '永久';
+  docNo: string;
+  archivedDate: string;
+  publishDate?: string;
+  publishChannel?: string;
+}
+
+// 17c. 专题编研 - 筛选下拉选项（由编研清单推导，高级检索与筛选条共用）
+export interface ResearchFilterOptions {
+  years: number[];            // 归档年度，降序
+  publishStatuses: string[];  // 发布状态
+  securityLevels: string[];   // 密级
+  retentions: string[];       // 保管期限
+  publishChannels: string[];  // 已实际使用的发布渠道
+}
+
+// 17d. 专题编研 - 筛选后汇总（随专题树、题名与四组下拉筛选联动）
+export interface ResearchSummary {
+  filteredCount: number;      // 筛选后条数
+  totalCount: number;         // 编研清单总条数
+  publishedCount: number;     // 其中已发布条数
+  unpublishedCount: number;   // 其中未发布条数
+  publishRatePct: number;     // 已发布占比（%）
+  topicCount: number;         // 涉及专题去重数
+  internalOrAboveCount: number; // 其中内部及以上密级条数
+  permanentCount: number;     // 其中永久保管条数
+  channelCount: number;       // 已使用发布渠道去重数
+}
+
+// 17e. 专题编研 - 发布渠道配置（发布弹窗选项，文案与原写死一致）
+export interface ResearchPublishChannelOption {
+  value: string;
+  label: string;
+}
+
 // 库房分类树节点
 export interface RepoTreeNode {
   id: string;

@@ -25,23 +25,15 @@ import {
   Clock,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
-import { buildResearchTree } from '../data/researchAnalytics';
-
-export interface TopicArchiveItem {
-  id: string;
-  status: '正式库';
-  publishStatus: '已发布' | '未发布';
-  topic: '大事记' | '重点项目' | '机构沿革';
-  year: number;
-  refCode: string;
-  title: string;
-  securityLevel: '公开' | '内部' | '秘密' | '机密';
-  retention: '10年' | '30年' | '永久';
-  docNo: string;
-  archivedDate: string;
-  publishDate?: string;
-  publishChannel?: string;
-}
+import {
+  buildResearchTree,
+  deriveResearchFilterOptions,
+  RESEARCH_PUBLISH_CHANNELS,
+  summarizeResearchArchives,
+} from '../data/researchAnalytics';
+import { ResearchFilterBar } from '../components/ResearchFilterBar';
+import { ResearchSummaryBar } from '../components/ResearchSummaryBar';
+import type { TopicArchiveItem } from '../types/archive';
 
 interface ArchiveResearchViewProps {
   onShowMessage: (msg: string) => void;
@@ -540,6 +532,12 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
   // Search Input State
   const [titleQuery, setTitleQuery] = useState('');
 
+  // 筛选条状态：发布状态、密级、保管期限与发布渠道，下拉由编研清单推导
+  const [publishStatusFilter, setPublishStatusFilter] = useState('全部');
+  const [securityFilter, setSecurityFilter] = useState('全部');
+  const [retentionFilter, setRetentionFilter] = useState('全部');
+  const [publishChannelFilter, setPublishChannelFilter] = useState('全部');
+
   // Row Selection Checkboxes
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -601,6 +599,10 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
     setSelectedTopic('专题列表');
     setSelectedYear('全部年份');
     setTitleQuery('');
+    setPublishStatusFilter('全部');
+    setSecurityFilter('全部');
+    setRetentionFilter('全部');
+    setPublishChannelFilter('全部');
     setCurrentPage(1);
     setSelectedIds([]);
     onShowMessage('已重置专题筛选，显示全量编研档案');
@@ -625,11 +627,25 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
       const matchesAdvPub =
         advPublishStatus === '全部' || item.publishStatus === advPublishStatus;
       const matchesAdvSec = !advSecurity || item.securityLevel === advSecurity;
+      const matchesPublishStatus =
+        publishStatusFilter === '全部' ||
+        item.publishStatus === publishStatusFilter;
+      const matchesSecurity =
+        securityFilter === '全部' || item.securityLevel === securityFilter;
+      const matchesRetention =
+        retentionFilter === '全部' || item.retention === retentionFilter;
+      const matchesPublishChannel =
+        publishChannelFilter === '全部' ||
+        item.publishChannel === publishChannelFilter;
 
       return (
         matchesTopic &&
         matchesYear &&
         matchesSearch &&
+        matchesPublishStatus &&
+        matchesSecurity &&
+        matchesRetention &&
+        matchesPublishChannel &&
         matchesAdvTitle &&
         matchesAdvRef &&
         matchesAdvDoc &&
@@ -753,6 +769,26 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
   // Left Tree Data Structure：专题与年份由专题编研记录推导，节点条数与已发布数随记录联动更新
   const topicTreeData = buildResearchTree(topicArchives);
   const researchTotal = topicTreeData.reduce((sum, topic) => sum + topic.total, 0);
+  const researchFilterOptions = deriveResearchFilterOptions(topicArchives);
+  const researchSummary = summarizeResearchArchives(
+    filteredArchives,
+    topicArchives.length,
+  );
+  const handleResearchFilterChange =
+    (setter: React.Dispatch<React.SetStateAction<string>>) =>
+    (value: string) => {
+      setter(value);
+      setCurrentPage(1);
+      setSelectedIds([]);
+    };
+  const handleResetResearchFilters = () => {
+    setPublishStatusFilter('全部');
+    setSecurityFilter('全部');
+    setRetentionFilter('全部');
+    setPublishChannelFilter('全部');
+    setCurrentPage(1);
+    setSelectedIds([]);
+  };
 
   const hasActiveTreeFilter = selectedTopic !== '专题列表' || selectedYear !== '全部年份';
 
@@ -893,6 +929,26 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
               </button>
             </div>
           )}
+
+          <ResearchFilterBar
+            options={researchFilterOptions}
+            publishStatus={publishStatusFilter}
+            securityLevel={securityFilter}
+            retention={retentionFilter}
+            publishChannel={publishChannelFilter}
+            onPublishStatusChange={handleResearchFilterChange(
+              setPublishStatusFilter,
+            )}
+            onSecurityLevelChange={handleResearchFilterChange(
+              setSecurityFilter,
+            )}
+            onRetentionChange={handleResearchFilterChange(setRetentionFilter)}
+            onPublishChannelChange={handleResearchFilterChange(
+              setPublishChannelFilter,
+            )}
+            onReset={handleResetResearchFilters}
+          />
+          <ResearchSummaryBar summary={researchSummary} />
 
           {/* Table Container Card */}
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -1316,9 +1372,11 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                   onChange={(e) => setPublishChannel(e.target.value)}
                   className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 outline-none"
                 >
-                  <option value="档案馆编研专刊">档案馆编研专刊 (内网电子刊)</option>
-                  <option value="政务内网编研共享">政务内网编研共享 (局机关全员可读)</option>
-                  <option value="门户网站专题专栏">门户网站专题专栏 (政务公开合规版面)</option>
+                  {RESEARCH_PUBLISH_CHANNELS.map((channel) => (
+                    <option key={channel.value} value={channel.value}>
+                      {channel.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1470,9 +1528,11 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                   className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 outline-none"
                 >
                   <option value="">全部年度</option>
-                  <option value="2026">2026年</option>
-                  <option value="2025">2025年</option>
-                  <option value="2024">2024年</option>
+                  {researchFilterOptions.years.map((year) => (
+                    <option key={year} value={year}>
+                      {year}年
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1484,8 +1544,11 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                   className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 outline-none"
                 >
                   <option value="全部">全部发布状态</option>
-                  <option value="已发布">已发布</option>
-                  <option value="未发布">未发布</option>
+                  {researchFilterOptions.publishStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1497,10 +1560,11 @@ export const ArchiveResearchView: React.FC<ArchiveResearchViewProps> = ({
                   className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 outline-none"
                 >
                   <option value="">全部密级</option>
-                  <option value="公开">公开</option>
-                  <option value="内部">内部</option>
-                  <option value="秘密">秘密</option>
-                  <option value="机密">机密</option>
+                  {researchFilterOptions.securityLevels.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
