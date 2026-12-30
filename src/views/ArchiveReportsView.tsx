@@ -5,7 +5,6 @@ import {
   Download,
   Printer,
   Search,
-  RotateCcw,
   Eye,
   CheckCircle2,
   Calendar,
@@ -28,7 +27,14 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { Pagination } from '../components/Pagination';
-import { NavigationModule } from '../types/archive';
+import type { AnnualReportRecord, NavigationModule } from '../types/archive';
+import { AnnualReportFilterBar } from '../components/AnnualReportFilterBar';
+import { AnnualReportSummaryBar } from '../components/AnnualReportSummaryBar';
+import {
+  annualReports,
+  deriveAnnualReportFilterOptions,
+  summarizeAnnualReports,
+} from '../data/annualReportAnalytics';
 import { buildMaintenanceData, buildRepoDistData, buildRetentionData, buildYearDistData } from '../data/reportAnalytics';
 
 interface ArchiveReportsViewProps {
@@ -102,36 +108,7 @@ const mockUtilizationData: UtilizationRecord[] = [
   { id: 'ut-2017', year: '2017', personTime: 7600, borrowVolumes: 4890, digitalViews: 21800, proofCopies: 760, topDept: '成都市经济和信息化局', satisfactionRate: '97.8%' },
 ];
 
-// ======================= 档案年报数据接口与真实数据 =======================
-interface AnnualReportRecord {
-  id: string;
-  fondsNo: string;           // 全宗号
-  orgName: string;           // 单位名称
-  orgType: string;           // 机构类别
-  inflowVolume2026: number;  // 2026年度收进卷数
-  inflowFile2026: number;    // 2026年度收进件数
-  totalVolume: number;       // 馆藏累计总卷数
-  openVolume: number;        // 开放档案卷数
-  digitalPages: number;      // 年度数字化加工页数
-  reportStatus: '已汇总核实' | '已上报国家局' | '初审复核中';
-  submitDate: string;        // 填报日期
-  auditor: string;           // 审核人
-}
-
-const mockAnnualReports: AnnualReportRecord[] = [
-  { id: 'ar-01', fondsNo: '0001', orgName: '成都市人民政府办公厅', orgType: '市级党政机关', inflowVolume2026: 2840, inflowFile2026: 14200, totalVolume: 68400, openVolume: 51200, digitalPages: 85200, reportStatus: '已上报国家局', submitDate: '2026-11-03', auditor: '王海滨' },
-  { id: 'ar-02', fondsNo: '0012', orgName: '成都市发展和改革委员会', orgType: '市级经济部门', inflowVolume2026: 2160, inflowFile2026: 10800, totalVolume: 52100, openVolume: 39600, digitalPages: 64800, reportStatus: '已上报国家局', submitDate: '2026-11-03', auditor: '李国强' },
-  { id: 'ar-03', fondsNo: '0025', orgName: '成都市经济和信息化局', orgType: '市级经济部门', inflowVolume2026: 1980, inflowFile2026: 9900, totalVolume: 43800, openVolume: 31200, digitalPages: 59400, reportStatus: '已汇总核实', submitDate: '2026-11-02', auditor: '张建军' },
-  { id: 'ar-04', fondsNo: '0038', orgName: '成都市财政局', orgType: '市级综合部门', inflowVolume2026: 3420, inflowFile2026: 20520, totalVolume: 78900, openVolume: 42100, digitalPages: 123120, reportStatus: '已上报国家局', submitDate: '2026-11-02', auditor: '陈丽娜' },
-  { id: 'ar-05', fondsNo: '0046', orgName: '成都市规划和自然资源局', orgType: '市级自然资源', inflowVolume2026: 4120, inflowFile2026: 16480, totalVolume: 92400, openVolume: 61800, digitalPages: 148320, reportStatus: '已上报国家局', submitDate: '2026-11-01', auditor: '赵长青' },
-  { id: 'ar-06', fondsNo: '0053', orgName: '成都市住房和城乡建设局', orgType: '市级建管部门', inflowVolume2026: 3850, inflowFile2026: 15400, totalVolume: 86500, openVolume: 58200, digitalPages: 138600, reportStatus: '已汇总核实', submitDate: '2026-11-01', auditor: '周志斌' },
-  { id: 'ar-07', fondsNo: '0069', orgName: '成都市人力资源和社会保障局', orgType: '市级民生部门', inflowVolume2026: 3100, inflowFile2026: 18600, totalVolume: 71200, openVolume: 45600, digitalPages: 111600, reportStatus: '已上报国家局', submitDate: '2026-10-31', auditor: '林秀英' },
-  { id: 'ar-08', fondsNo: '0077', orgName: '成都市生态环境局', orgType: '市级专业执法', inflowVolume2026: 1750, inflowFile2026: 8750, totalVolume: 38400, openVolume: 26800, digitalPages: 52500, reportStatus: '已汇总核实', submitDate: '2026-10-30', auditor: '马骏' },
-  { id: 'ar-09', fondsNo: '0085', orgName: '成都市交通运输局', orgType: '市级公用交通', inflowVolume2026: 2450, inflowFile2026: 12250, totalVolume: 58900, openVolume: 41200, digitalPages: 73500, reportStatus: '初审复核中', submitDate: '2026-10-29', auditor: '孙继东' },
-  { id: 'ar-10', fondsNo: '0092', orgName: '成都市卫生健康委员会', orgType: '市级卫健部门', inflowVolume2026: 2890, inflowFile2026: 14450, totalVolume: 64200, openVolume: 43800, digitalPages: 86700, reportStatus: '已上报国家局', submitDate: '2026-10-28', auditor: '郭瑞华' },
-  { id: 'ar-11', fondsNo: '0104', orgName: '成都市应急管理局', orgType: '市级综合防灾', inflowVolume2026: 1620, inflowFile2026: 8100, totalVolume: 35100, openVolume: 22400, digitalPages: 48600, reportStatus: '已汇总核实', submitDate: '2026-10-27', auditor: '钱立峰' },
-  { id: 'ar-12', fondsNo: '0118', orgName: '成都市审计局', orgType: '市级经济监督', inflowVolume2026: 1840, inflowFile2026: 11040, totalVolume: 41200, openVolume: 28900, digitalPages: 66240, reportStatus: '已上报国家局', submitDate: '2026-10-26', auditor: '何明远' },
-];
+// 档案年报类型见 src/types/archive.ts；清单与筛选/汇总推导见 src/data/annualReportAnalytics.ts
 
 export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
   submodule = 'report_stats',
@@ -176,6 +153,7 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
   const [annualPage, setAnnualPage] = useState(1);
   const [annualStatusFilter, setAnnualStatusFilter] = useState('全部状态');
   const [annualOrgTypeFilter, setAnnualOrgTypeFilter] = useState('全部类别');
+  const [annualAuditorFilter, setAnnualAuditorFilter] = useState('全部审核人');
   const [annualSearchKey, setAnnualSearchKey] = useState('');
   const [selectedAnnualItem, setSelectedAnnualItem] = useState<AnnualReportRecord | null>(null);
   const ANNUAL_PAGE_SIZE = 10;
@@ -282,19 +260,26 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
     statsTablePage * STATS_PAGE_SIZE
   );
 
+  // 档案年报筛选选项由清单推导（机构类别/报送状态/审核人）
+  const annualFilterOptions = deriveAnnualReportFilterOptions();
+
   // Filter 档案年报
-  const filteredAnnualReports = mockAnnualReports.filter((item) => {
+  const filteredAnnualReports = annualReports.filter((item) => {
     const matchStatus =
       annualStatusFilter === '全部状态' || item.reportStatus === annualStatusFilter;
     const matchType =
       annualOrgTypeFilter === '全部类别' || item.orgType === annualOrgTypeFilter;
+    const matchAuditor =
+      annualAuditorFilter === '全部审核人' || item.auditor === annualAuditorFilter;
     const matchKey =
       !annualSearchKey ||
       item.fondsNo.includes(annualSearchKey) ||
       item.orgName.toLowerCase().includes(annualSearchKey.toLowerCase()) ||
       item.auditor.toLowerCase().includes(annualSearchKey.toLowerCase());
-    return matchStatus && matchType && matchKey;
+    return matchStatus && matchType && matchAuditor && matchKey;
   });
+
+  const annualSummary = summarizeAnnualReports(filteredAnnualReports);
 
   const paginatedAnnualData = filteredAnnualReports.slice(
     (annualPage - 1) * ANNUAL_PAGE_SIZE,
@@ -1139,88 +1124,41 @@ export const ArchiveReportsView: React.FC<ArchiveReportsViewProps> = ({
             </div>
           </div>
 
-          {/* Filter Bar for Annual Report */}
-          <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-medium">
-                  <Filter className="w-3.5 h-3.5" />
-                  <span>机构类别：</span>
-                </div>
+          {/* Filter Bar for Annual Report：下拉选项由年报清单推导 */}
+          <AnnualReportFilterBar
+            options={annualFilterOptions}
+            orgType={annualOrgTypeFilter}
+            reportStatus={annualStatusFilter}
+            auditor={annualAuditorFilter}
+            searchKey={annualSearchKey}
+            onOrgTypeChange={(value) => {
+              setAnnualOrgTypeFilter(value);
+              setAnnualPage(1);
+            }}
+            onReportStatusChange={(value) => {
+              setAnnualStatusFilter(value);
+              setAnnualPage(1);
+            }}
+            onAuditorChange={(value) => {
+              setAnnualAuditorFilter(value);
+              setAnnualPage(1);
+            }}
+            onSearchKeyChange={(value) => {
+              setAnnualSearchKey(value);
+              setAnnualPage(1);
+            }}
+            onReset={() => {
+              setAnnualOrgTypeFilter('全部类别');
+              setAnnualStatusFilter('全部状态');
+              setAnnualAuditorFilter('全部审核人');
+              setAnnualSearchKey('');
+              setAnnualPage(1);
+              onShowMessage('已重置年报筛选条件');
+            }}
+            onExport={() => onShowMessage('已一键导出全套年报综合台账 (Excel)')}
+          />
 
-                <select
-                  value={annualOrgTypeFilter}
-                  onChange={(e) => {
-                    setAnnualOrgTypeFilter(e.target.value);
-                    setAnnualPage(1);
-                  }}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                >
-                  <option value="全部类别">全部机构类别</option>
-                  <option value="市级党政机关">市级党政机关</option>
-                  <option value="市级经济部门">市级经济部门</option>
-                  <option value="市级民生部门">市级民生部门</option>
-                  <option value="市级建管部门">市级建管部门</option>
-                  <option value="市级自然资源">市级自然资源</option>
-                </select>
-
-                <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-medium ml-2">
-                  <span>报送状态：</span>
-                </div>
-                <select
-                  value={annualStatusFilter}
-                  onChange={(e) => {
-                    setAnnualStatusFilter(e.target.value);
-                    setAnnualPage(1);
-                  }}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                >
-                  <option value="全部状态">全部报送状态</option>
-                  <option value="已上报国家局">已上报国家局</option>
-                  <option value="已汇总核实">已汇总核实</option>
-                  <option value="初审复核中">初审复核中</option>
-                </select>
-
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={annualSearchKey}
-                    onChange={(e) => {
-                      setAnnualSearchKey(e.target.value);
-                      setAnnualPage(1);
-                    }}
-                    placeholder="全宗号 / 单位名称 / 审核人..."
-                    className="pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 w-56 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    setAnnualOrgTypeFilter('全部类别');
-                    setAnnualStatusFilter('全部状态');
-                    setAnnualSearchKey('');
-                    setAnnualPage(1);
-                    onShowMessage('已重置年报筛选条件');
-                  }}
-                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>重置</span>
-                </button>
-
-                <button
-                  onClick={() => onShowMessage('已一键导出全套年报综合台账 (Excel)')}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 flex items-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>导出年报总表</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <AnnualReportSummaryBar summary={annualSummary} />
 
           {/* Main 10 Items/Page Table for Annual Report */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">

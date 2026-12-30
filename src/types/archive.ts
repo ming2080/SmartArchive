@@ -298,7 +298,45 @@ export interface MaintenanceRecord {
   status: string;           // 状态
 }
 
-// 8e. 库房统计 - 密集架与库容资产明细 (Repository Analytics)
+// 8e. 档案报表 - 档案年报 (Annual Report Analytics)
+export interface AnnualReportRecord {
+  id: string;
+  fondsNo: string;           // 全宗号
+  orgName: string;           // 单位名称
+  orgType: string;           // 机构类别
+  inflowVolume2026: number;  // 2026年度收进卷数
+  inflowFile2026: number;    // 2026年度收进件数
+  totalVolume: number;       // 馆藏累计总卷数
+  openVolume: number;        // 开放档案卷数
+  digitalPages: number;      // 年度数字化加工页数
+  reportStatus: '已汇总核实' | '已上报国家局' | '初审复核中';
+  submitDate: string;        // 填报日期
+  auditor: string;           // 审核人
+}
+
+/** 档案年报筛选下拉选项：由年报清单推导，清单新增类别/状态/审核人时自动跟上 */
+export interface AnnualReportFilterOptions {
+  orgTypes: string[];
+  reportStatuses: string[];
+  auditors: string[];
+}
+
+/** 档案年报筛选后汇总：随机构类别、报送状态、审核人与检索词联动 */
+export interface AnnualReportSummary {
+  filteredCount: number;
+  totalCount: number;
+  inflowVolume: number;   // 筛选后 2026 年收进卷数合计
+  inflowFiles: number;    // 筛选后 2026 年收进件数合计
+  totalVolume: number;    // 筛选后馆藏总卷数合计
+  openVolume: number;     // 筛选后开放档案卷数合计
+  openRatePct: number;    // 开放比例（%，1 位小数），由开放卷数 ÷ 馆藏总卷数推导
+  digitalPages: number;   // 筛选后数字化加工页数合计
+  reportedCount: number;  // 筛选后已上报国家局家数
+  verifiedCount: number;  // 筛选后已汇总核实家数
+  reviewingCount: number; // 筛选后初审复核中家数
+}
+
+// 8f. 库房统计 - 密集架与库容资产明细 (Repository Analytics)
 export interface RackStatisticItem {
   id: string;
   repoCode: string;          // 11 ~ 17
