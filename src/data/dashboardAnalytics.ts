@@ -1,12 +1,17 @@
 import type {
   DashboardAnnouncement,
   DashboardBorrowTrendPoint,
+  DashboardAnnouncementSummary,
   DashboardCategoryShare,
+  DashboardCategorySummary,
   DashboardKpiItem,
   DashboardReturnReminder,
+  DashboardReturnReminderSummary,
   DashboardReturnReminderWithStatus,
+  DashboardTodoFilterOption,
   DashboardTodoItem,
   DashboardTrendAxis,
+  DashboardTrendSummary,
   ReturnReminderStatus,
 } from '../types/archive';
 
@@ -267,4 +272,105 @@ export function buildDashboardKpis(): DashboardKpiItem[] {
     count: countValue.toLocaleString('en-US'),
     change: `${changeRate >= 0 ? '+' : ''}${changeRate.toFixed(1)}% 较上月`,
   }));
+}
+
+/** 待办筛选页签定义：顺序固定，条数由待办清单按类型推导 */
+const todoFilterDefs: Array<Omit<DashboardTodoFilterOption, 'count'>> = [
+  { key: 'all', label: '全部待办' },
+  { key: 'borrow', label: '借阅审批' },
+  { key: 'appraisal', label: '鉴定处置' },
+];
+
+/** 生成待办筛选页签：全部为清单长度，其余按类型计数 */
+export function buildTodoFilterOptions(
+  items: DashboardTodoItem[],
+): DashboardTodoFilterOption[] {
+  return todoFilterDefs.map((def) => ({
+    ...def,
+    count:
+      def.key === 'all'
+        ? items.length
+        : items.filter((item) => item.type === def.key).length,
+  }));
+}
+
+/** 保留 1 位小数（日均、归还比共用） */
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/** 生成借阅趋势汇总：合计、日均、净借出与峰值日均由当前趋势点推导 */
+export function buildTrendSummary(
+  points: DashboardBorrowTrendPoint[],
+): DashboardTrendSummary {
+  const totalBorrow = points.reduce((sum, item) => sum + item.borrow, 0);
+  const totalReturn = points.reduce((sum, item) => sum + item.returnItem, 0);
+  const peakBorrowPoint = points.reduce<DashboardBorrowTrendPoint | null>(
+    (peak, item) => (peak === null || item.borrow > peak.borrow ? item : peak),
+    null,
+  );
+  const peakReturnPoint = points.reduce<DashboardBorrowTrendPoint | null>(
+    (peak, item) =>
+      peak === null || item.returnItem > peak.returnItem ? item : peak,
+    null,
+  );
+  const dayCount = points.length;
+  return {
+    dayCount,
+    totalBorrow,
+    totalReturn,
+    netBorrow: totalBorrow - totalReturn,
+    avgBorrowPerDay: dayCount ? round1(totalBorrow / dayCount) : 0,
+    avgReturnPerDay: dayCount ? round1(totalReturn / dayCount) : 0,
+    peakBorrowDate: peakBorrowPoint?.date ?? '',
+    peakBorrow: peakBorrowPoint?.borrow ?? 0,
+    peakReturnDate: peakReturnPoint?.date ?? '',
+    peakReturn: peakReturnPoint?.returnItem ?? 0,
+    returnRatePct: totalBorrow ? round1((totalReturn / totalBorrow) * 100) : 0,
+  };
+}
+
+/** 生成归还提醒汇总：三类状态计数与借阅人/部门去重数由提醒清单推导 */
+export function buildReturnReminderSummary(
+  reminders: DashboardReturnReminderWithStatus[],
+): DashboardReturnReminderSummary {
+  return {
+    totalCount: reminders.length,
+    overdueCount: reminders.filter((item) => item.status.kind === 'overdue').length,
+    todayCount: reminders.filter((item) => item.status.kind === 'today').length,
+    upcomingCount: reminders.filter((item) => item.status.kind === 'upcoming').length,
+    borrowerCount: new Set(reminders.map((item) => item.borrower)).size,
+    deptCount: new Set(reminders.map((item) => item.dept)).size,
+  };
+}
+
+/** 生成档案类型占比汇总：馆藏合计与最大门类由占比清单推导 */
+export function buildCategorySummary(
+  shares: DashboardCategoryShare[],
+): DashboardCategorySummary {
+  const top = shares.reduce<DashboardCategoryShare | null>(
+    (peak, item) => (peak === null || item.count > peak.count ? item : peak),
+    null,
+  );
+  return {
+    totalCount: shares.reduce((sum, item) => sum + item.count, 0),
+    categoryCount: shares.length,
+    topName: top?.name ?? '',
+    topPct: top?.pct ?? '0.00%',
+  };
+}
+
+/** 生成公告汇总：新公告数、标签去重数与最新发布日期由公告清单推导 */
+export function buildAnnouncementSummary(
+  announcements: DashboardAnnouncement[],
+): DashboardAnnouncementSummary {
+  return {
+    totalCount: announcements.length,
+    newCount: announcements.filter((item) => item.isNew).length,
+    tagCount: new Set(announcements.map((item) => item.tag)).size,
+    latestDate: announcements.reduce(
+      (latest, item) => (item.date > latest ? item.date : latest),
+      '',
+    ),
+  };
 }

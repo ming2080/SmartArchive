@@ -17,15 +17,22 @@ import {
   ArrowUpRight,
   Filter,
 } from 'lucide-react';
-import { NavigationModule } from '../types/archive';
+import type { DashboardTodoFilter, NavigationModule } from '../types/archive';
+import { DashboardTodoFilterBar } from '../components/DashboardTodoFilterBar';
+import { DashboardTrendSummaryBar } from '../components/DashboardTrendSummaryBar';
 import {
+  buildAnnouncementSummary,
   buildAnnouncements,
   buildCategoryShares,
+  buildCategorySummary,
   buildDashboardKpis,
   buildMonthBorrowTrend,
+  buildReturnReminderSummary,
   buildReturnReminders,
+  buildTodoFilterOptions,
   buildTodoItems,
   buildTrendAxis,
+  buildTrendSummary,
   buildWeekBorrowTrend,
   DASHBOARD_TODAY,
   DASHBOARD_TODAY_SHORT,
@@ -39,9 +46,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   // Chart tab state for 档案借阅统计 (本周 / 本月)
   const [trendTab, setTrendTab] = useState<'week' | 'month'>('week');
   // Selected filter for 待办事项
-  const [todoFilter, setTodoFilter] = useState<'all' | 'borrow' | 'appraisal'>('all');
-  // Interactive hover point on trend chart
-  const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(6);
+  const [todoFilter, setTodoFilter] = useState<DashboardTodoFilter>('all');
+  // Interactive hover point on trend chart：默认落在近 7 日最后一天（基准日），由数据长度推导
+  const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(
+    () => buildWeekBorrowTrend().length - 1,
+  );
 
   // 1. KPI 数据：数量千分位与涨跌幅标签由数据模块原始数值推导，图标按 key 映射
   const kpiIcons = {
@@ -58,20 +67,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   // 2. 待办事项：短日期由待办时间推导
   const todoItems = buildTodoItems();
 
-  const filteredTodos = todoItems.filter((item) => {
-    if (todoFilter === 'borrow') return item.type === 'borrow';
-    if (todoFilter === 'appraisal') return item.type === 'appraisal';
-    return true;
-  });
+  const todoFilterOptions = buildTodoFilterOptions(todoItems);
+  const filteredTodos =
+    todoFilter === 'all'
+      ? todoItems
+      : todoItems.filter((item) => item.type === todoFilter);
+  // 待办优先级配色：高优先级红色、中优先级琥珀、已核准绿色
+  const todoPriorityClass = (priority: string) =>
+    priority.includes('高')
+      ? 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300'
+      : priority.includes('中')
+        ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+        : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300';
 
   // 3. 归还提醒：状态由应还日期相对基准日推导，按应还日期升序
   const returnReminders = buildReturnReminders();
+  const returnReminderSummary = buildReturnReminderSummary(returnReminders);
 
   // 4. 公告通知：“新”标记由发布日期相对基准日推导
   const announcements = buildAnnouncements();
+  const announcementSummary = buildAnnouncementSummary(announcements);
 
   // 5. 档案类型占比：百分比由馆藏量计算得出
   const categoryChartData = buildCategoryShares();
+  const categorySummary = buildCategorySummary(categoryChartData);
 
   // 6. 档案借阅统计 (Up to current date 2026-11-04)：本月趋势由周数据筛选生成
   const weekTrendData = buildWeekBorrowTrend();
@@ -84,7 +103,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const trendAxis = useMemo(() => buildTrendAxis(activeTrendData), [activeTrendData]);
   // 趋势副标题与悬浮提示的日期标注由基准日推导
   const trendYear = DASHBOARD_TODAY.slice(0, 4);
+  const trendMonth = Number(DASHBOARD_TODAY.slice(5, 7));
   const monthStartShort = `${DASHBOARD_TODAY.slice(5, 7)}-01`;
+  // 趋势汇总随本周/本月切换联动
+  const trendSummary = useMemo(
+    () => buildTrendSummary(activeTrendData),
+    [activeTrendData],
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -95,7 +120,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>档案智能管理平台 · 工作台控制中心</span>
             <span>·</span>
-            <span>2026年11月实时状态</span>
+            <span>{trendYear}年{trendMonth}月实时状态</span>
           </div>
           <h2 className="text-2xl font-extrabold tracking-tight text-white">
             欢迎使用 档案智能管理工作台
@@ -205,7 +230,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   <button
                     onClick={() => {
                       setTrendTab('week');
-                      setHoveredTrendIdx(6);
+                      setHoveredTrendIdx(weekTrendData.length - 1);
                     }}
                     className={`px-3 py-1 rounded-md transition-colors ${
                       trendTab === 'week'
@@ -218,7 +243,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   <button
                     onClick={() => {
                       setTrendTab('month');
-                      setHoveredTrendIdx(3);
+                      setHoveredTrendIdx(monthTrendData.length - 1);
                     }}
                     className={`px-3 py-1 rounded-md transition-colors ${
                       trendTab === 'month'
@@ -302,6 +327,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 ))}
               </div>
             </div>
+
+            <DashboardTrendSummaryBar
+              summary={trendSummary}
+              periodLabel={trendTab === 'week' ? '本周' : '本月'}
+            />
           </div>
 
           {/* BLOCK 2: 待办事项 (Re-styled Card with Filters & Actions) */}
@@ -315,43 +345,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 </span>
               </div>
 
-              {/* Todo Category filter tabs */}
-              <div className="flex items-center gap-1 text-xs">
-                <button
-                  onClick={() => setTodoFilter('all')}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
-                    todoFilter === 'all'
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  全部待办
-                </button>
-                <button
-                  onClick={() => setTodoFilter('borrow')}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
-                    todoFilter === 'borrow'
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  借阅审批
-                </button>
-                <button
-                  onClick={() => setTodoFilter('appraisal')}
-                  className={`px-2.5 py-1 rounded-md transition-colors ${
-                    todoFilter === 'appraisal'
-                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  鉴定处置
-                </button>
-              </div>
+              <DashboardTodoFilterBar
+                options={todoFilterOptions}
+                value={todoFilter}
+                onChange={setTodoFilter}
+              />
             </div>
 
             {/* Todo List */}
             <div className="space-y-2.5">
+              {filteredTodos.length === 0 && (
+                <div className="p-6 text-center text-xs text-slate-400">
+                  当前筛选下暂无待办事项
+                </div>
+              )}
               {filteredTodos.map((todo) => (
                 <div
                   key={todo.id}
@@ -372,7 +379,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold ${todoPriorityClass(todo.priority)}`}
+                    >
                       {todo.priority}
                     </span>
                     <button
@@ -400,7 +409,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <PieChart className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                 <span>档案类型占比</span>
               </h3>
-              <span className="text-[11px] text-slate-400 font-mono">2026年最新分布</span>
+              <span className="text-[11px] text-slate-400 font-mono">
+                {trendYear}年最新分布 · 共 {categorySummary.totalCount.toLocaleString('en-US')} 卷
+              </span>
             </div>
 
             {/* Segment Progress Stack */}
@@ -424,9 +435,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       <span className={`w-3 h-3 rounded-full ${c.color} shrink-0`} />
                       <span className="text-slate-700 dark:text-slate-300 font-medium">{c.name}</span>
                     </div>
-                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{c.pct}</span>
+                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                      {c.count.toLocaleString('en-US')} 卷 ·{' '}
+                      <span className="font-bold text-slate-900 dark:text-slate-100">{c.pct}</span>
+                    </span>
                   </div>
                 ))}
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono pt-1">
+                共 {categorySummary.categoryCount} 个门类 · 最大门类 {categorySummary.topName}（{categorySummary.topPct}）
               </div>
             </div>
           </div>
@@ -446,6 +463,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
               </button>
             </div>
 
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+              共 {returnReminderSummary.totalCount} 条 ·{' '}
+              <span className={returnReminderSummary.overdueCount > 0 ? 'text-red-600 dark:text-red-400 font-bold' : undefined}>
+                已逾期 {returnReminderSummary.overdueCount} 条
+              </span>{' '}
+              · 今日到期 {returnReminderSummary.todayCount} 条 · 未到期{' '}
+              {returnReminderSummary.upcomingCount} 条 · 涉及{' '}
+              {returnReminderSummary.borrowerCount} 人 / {returnReminderSummary.deptCount} 个部门
+            </div>
             <div className="space-y-2.5">
               {returnReminders.map((rem) => (
                 <div
@@ -489,7 +515,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                 <Bell className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 <span>公告通知</span>
               </h3>
-              <span className="text-[11px] text-slate-400 font-mono">官方业务例行公示</span>
+              <span className="text-[11px] text-slate-400 font-mono">
+                共 {announcementSummary.totalCount} 条 · 新 {announcementSummary.newCount} 条
+              </span>
             </div>
 
             <div className="space-y-3">
@@ -503,6 +531,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
                       <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-semibold shrink-0">
                         {anc.tag}
                       </span>
+                      {anc.isNew && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[10px] font-bold shrink-0">
+                          新
+                        </span>
+                      )}
                       <span className="text-slate-900 dark:text-slate-100 font-medium group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate transition-colors">
                         {anc.title}
                       </span>

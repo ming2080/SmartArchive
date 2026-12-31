@@ -245,6 +245,57 @@ export interface DashboardTodoItem {
   user: string;
 }
 
+/** 工作台待办筛选键：全部 / 借阅审批 / 鉴定处置 */
+export type DashboardTodoFilter = 'all' | DashboardTodoItem['type'];
+
+/** 工作台待办筛选页签：条数由待办清单按类型推导，不再手写 */
+export interface DashboardTodoFilterOption {
+  key: DashboardTodoFilter;
+  label: string;
+  count: number;
+}
+
+/** 工作台借阅趋势汇总：随本周/本月切换联动，全部由趋势点推导 */
+export interface DashboardTrendSummary {
+  dayCount: number;          // 统计天数
+  totalBorrow: number;       // 借阅合计（件）
+  totalReturn: number;       // 归还合计（件）
+  netBorrow: number;         // 净借出 = 借阅合计 - 归还合计
+  avgBorrowPerDay: number;   // 日均借阅（1 位小数）
+  avgReturnPerDay: number;   // 日均归还（1 位小数）
+  peakBorrowDate: string;    // 借阅峰值日（MM-DD）
+  peakBorrow: number;        // 借阅峰值（件）
+  peakReturnDate: string;    // 归还峰值日（MM-DD）
+  peakReturn: number;        // 归还峰值（件）
+  returnRatePct: number;     // 归还/借阅比（%，1 位小数）
+}
+
+/** 工作台归还提醒汇总：逾期/今日到期/未到期由提醒状态推导 */
+export interface DashboardReturnReminderSummary {
+  totalCount: number;
+  overdueCount: number;
+  todayCount: number;
+  upcomingCount: number;
+  borrowerCount: number; // 涉及借阅人去重数
+  deptCount: number;     // 涉及部门去重数
+}
+
+/** 工作台档案类型占比汇总：馆藏合计与最大门类由占比清单推导 */
+export interface DashboardCategorySummary {
+  totalCount: number;    // 馆藏合计（卷）
+  categoryCount: number; // 门类数
+  topName: string;       // 馆藏量最大的门类
+  topPct: string;        // 最大门类占比，如 32.68%
+}
+
+/** 工作台公告汇总：新公告数与标签去重数由公告清单推导 */
+export interface DashboardAnnouncementSummary {
+  totalCount: number;
+  newCount: number;
+  tagCount: number;
+  latestDate: string; // 最新发布日期 (YYYY-MM-DD)，无公告时为空串
+}
+
 // 8. 档案报表 - 历年保管期限情况 (Report Analytics)
 export interface RetentionRecord {
   id: string;
